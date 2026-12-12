@@ -1,0 +1,438 @@
+import { useEffect, useRef, useState } from "react";
+import { APP_NAME } from "./config/brand.js";
+import { checkInteractions, searchDrugs } from "./lib/api.js";
+import { deleteProfileById, loadProfiles, saveProfileSnapshot } from "./lib/profiles.js";
+import {
+  expandDietTagsForBackend,
+  medDisplay,
+  medSalts,
+  mergeResults,
+  needsManualMg,
+  runLocalRules,
+  symDisplay,
+} from "./lib/rules.js";
+import { LogoMark } from "./components/LogoMark.jsx";
+import { ChatOnboarding } from "./components/ChatOnboarding.jsx";
+import { CabinetView } from "./components/CabinetView.jsx";
+import { ReportView } from "./components/ReportView.jsx";
+import { ProfilesView } from "./components/ProfilesView.jsx";
+import { CabinetIcon, ReportIcon, UsersIcon } from "./components/Icons.jsx";
+
+function emptyPatient() {
+  return { label: "", age: "", sex: "", pregnant: false, conds: {}, customConds: [] };
+}
+
+export function App() {
+  const [profiles, setProfiles] = useState(() => loadProfiles());
+  const [mode, setMode] = useState(() => (loadProfiles().length > 0 ? "cabinet" : "chat"));
+  const [tab, setTab] = useState("cabinet"); // "cabinet" | "report" | "profiles"
+
+  const [patient, setPatient] = useState(() => {
+    const existing = loadProfiles();
+    return existing[0]?.snapshot?.patient || emptyPatient();
+  });
+  const [meds, setMeds] = useState(() => {
+    const existing = loadProfiles();
+    return existing[0]?.snapshot?.meds || [];
+  });
+  const [diet, setDiet] = useState(() => {
+    const existing = loadProfiles();
+    return existing[0]?.snapshot?.diet || {};
+  });
+  const [symptomsOn, setSymptomsOn] = useState(() => {
+    const existing = loadProfiles();
+    return existing[0]?.snapshot?.symptomsOn ?? null;
+  });
+  const [symptoms, setSymptoms] = useState(() => {
+    const existing = loadProfiles();
+    return existing[0]?.snapshot?.symptoms || [];
+  });
+
+  const [results, setResults] = useState(null);
+  const [loadingCheck, setLoadingCheck] = useState(false);
+  const [waking, setWaking] = useState(false);
+  const [backendFailed, setBackendFailed] = useState(false);
+
+  const nextIdRef = useRef(100);
+  const checkSeqRef = useRef(0);
+
+  function nextId() {
+    return nextIdRef.current++;
+  }
+
+  // Run interaction checks whenever in Cabinet/Report/Profiles with matched medicines
+  useEffect(() => {
+    if (mode !== "cabinet") return undefined;
+    const usable = meds.filter((m) => m.matched);
+    if (usable.length === 0) {
+      setResults(null);
+      setLoadingCheck(false);
+      setWaking(false);
+      setBackendFailed(false);
+      return undefined;
+    }
+
+    const mySeq = ++checkSeqRef.current;
+    setLoadingCheck(true);
+    setWaking(false);
+
+    const wakeTimer = setTimeout(() => {
+      if (checkSeqRef.current === mySeq) setWaking(true);
+    }, 2400);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const localMeds = usable.map((m) => ({
+      id: m.id,
+      name: medDisplay(m),
+      display: medDisplay(m),
+      salts: medSalts(m),
+      freq: m.freq,
+      slots: m.slots,
+      since: m.since,
+      sinceDate: m.sinceDate,
+    }));
+
+    const dietTags = Object.keys(diet).filter((t) => diet[t]);
+    const frequencies = {};
+    const slots = {};
+    const strength_overrides = {};
+    usable.forEach((m) => {
+      if (m.freq) frequencies[m.matched.id] = m.freq;
+      if (m.slots && m.slots.length) slots[m.matched.id] = m.slots;
+      if (needsManualMg(m) && m.manualMg && Number(m.manualMg) > 0) {
+        strength_overrides[m.matched.id] = Number(m.manualMg);
+      }
+    });
+
+    const ageNum = parseInt(patient.age, 10);
+    const validAge = !Number.isNaN(ageNum) && ageNum >= 0 && ageNum <= 120 ? ageNum : null;
+
+    const payload = {
+      patient: { age: validAge, sex: patient.sex || null, pregnant: !!patient.pregnant },
+      pregnant: !!patient.pregnant,
+      conditions: Object.keys(patient.conds || {}).filter((k) => patient.conds[k]),
+      ongoing_medications: usable.map((m) => m.matched.id),
+      new_prescriptions: [],
+      frequencies,
+      slots,
+      strength_overrides,
+      symptoms: symptomsOn ? symptoms.map((s) => symDisplay(s)) : [],
+      diet: expandDietTagsForBackend(dietTags),
+      lifestyle: dietTags,
+    };
+
+    (async () => {
+      let backendRes;
+      let failed = false;
+      try {
+        backendRes = await checkInteractions(payload);
+      } catch {
+        backendRes = {
+          duplicates: [],
+          drug_drug_interactions: [],
+          drug_food_interactions: [],
+          unknown_drugs: [],
+        };
+        failed = true;
+      } finally {
+        clearTimeout(wakeTimer);
+      }
+      if (checkSeqRef.current !== mySeq) return;
+
+      const localRes = runLocalRules(
+        localMeds,
+        diet,
+        symptoms,
+        symptomsOn === true,
+        { age: patient.age, conds: patient.conds || {}, pregnant: patient.pregnant },
+        today
+      );
+      setBackendFailed(failed);
+      setResults(mergeResults(backendRes, localRes));
+      setLoadingCheck(false);
+      setWaking(false);
+    })();
+
+    return () => clearTimeout(wakeTimer);
+  }, [mode, patient, meds, diet, symptomsOn, symptoms]);
+
+  function handleAddMatchedMed(matched) {
+    const id = nextId();
+    setMeds((prev) => [
+      ...prev,
+      {
+        id,
+        query: matched.name,
+        matched,
+        freq: "",
+        slots: [],
+        since: "",
+        sinceDate: "",
+        reason: "",
+        manualMg: "",
+      },
+    ]);
+    return id;
+  }
+
+  function handleUpdateMed(id, patch) {
+    setMeds((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  }
+
+  function handleRemoveMed(id) {
+    setMeds((prev) => prev.filter((m) => m.id !== id));
+  }
+
+  function handleToggleDiet(tag) {
+    setDiet((prev) => ({ ...prev, [tag]: !prev[tag] }));
+  }
+
+  function handleSetSymptomsOn(val) {
+    setSymptomsOn(val);
+    if (val && symptoms.length === 0) {
+      setSymptoms([{ id: nextId(), cat: "heartburn", customText: "", since: "", sinceDate: "" }]);
+    }
+  }
+
+  function handleAddSymptom() {
+    setSymptoms((prev) => [
+      ...prev,
+      { id: nextId(), cat: "heartburn", customText: "", since: "", sinceDate: "" },
+    ]);
+  }
+
+  function handleAddSymptomText(text) {
+    setSymptomsOn(true);
+    setSymptoms((prev) => [
+      ...prev,
+      { id: nextId(), cat: "other", customText: text, since: "lt2w", sinceDate: "" },
+    ]);
+  }
+
+  function handleUpdateSymptom(id, patch) {
+    setSymptoms((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }
+
+  function saveCurrentProfile(explicitName) {
+    const name = (explicitName || patient.label || "").trim() || "Saved cabinet";
+    const updated = saveProfileSnapshot(name, {
+      patient: { ...patient, label: name },
+      meds,
+      diet,
+      symptomsOn,
+      symptoms,
+    });
+    setProfiles(updated);
+  }
+
+  function handleFinishChat() {
+    saveCurrentProfile();
+    setMode("cabinet");
+    setTab("cabinet");
+  }
+
+  function handleStartNewChat() {
+    setPatient(emptyPatient());
+    setMeds([]);
+    setDiet({});
+    setSymptomsOn(null);
+    setSymptoms([]);
+    setMode("chat");
+  }
+
+  function handleLoadProfile(p) {
+    const snap = p.snapshot || {};
+    setPatient(snap.patient || emptyPatient());
+    setMeds((snap.meds || []).map((m) => ({ ...m, id: nextId() })));
+    setDiet(snap.diet || {});
+    setSymptomsOn(snap.symptomsOn ?? null);
+    setSymptoms((snap.symptoms || []).map((s) => ({ ...s, id: nextId() })));
+    setMode("cabinet");
+    setTab("cabinet");
+  }
+
+  function handleDeleteProfile(id) {
+    setProfiles(deleteProfileById(id));
+  }
+
+  function handleDeleteAllProfiles() {
+    profiles.forEach((p) => deleteProfileById(p.id));
+    setProfiles([]);
+  }
+
+  async function handleLoadSample(sample) {
+    setPatient({ ...emptyPatient(), ...sample.patient });
+    setDiet(sample.diet || {});
+    setSymptomsOn(sample.symptomsOn);
+    setSymptoms((sample.symptoms || []).map((s) => ({ ...s, id: nextId() })));
+    const initialMeds = sample.meds.map((m) => ({
+      id: nextId(),
+      query: m.query,
+      matched: null,
+      freq: m.freq || "",
+      slots: m.slots || [],
+      since: m.since || "",
+      sinceDate: "",
+      reason: m.reason || "",
+      manualMg: "",
+    }));
+    setMeds(initialMeds);
+    setMode("cabinet");
+    setTab("cabinet");
+
+    const resolved = await Promise.all(
+      initialMeds.map(async (m) => {
+        try {
+          const res = await searchDrugs(m.query, 5);
+          const exact =
+            (res.results || []).find((x) => x.name === m.query) ||
+            (res.results || [])[0] ||
+            null;
+          return { ...m, matched: exact };
+        } catch {
+          return m;
+        }
+      })
+    );
+    setMeds(resolved);
+  }
+
+  const initialChar = ((patient.label || "").trim() || "M").charAt(0).toUpperCase();
+  const flagCount = results ? results.flags.length : 0;
+
+  return (
+    <div className="app-stage">
+      <div className="phone-shell">
+        {mode === "chat" ? (
+          <ChatOnboarding
+            profiles={profiles}
+            patient={patient}
+            setPatient={setPatient}
+            meds={meds}
+            onAddMatchedMed={handleAddMatchedMed}
+            onUpdateMed={handleUpdateMed}
+            onRemoveMed={handleRemoveMed}
+            diet={diet}
+            onToggleDiet={handleToggleDiet}
+            symptomsOn={symptomsOn}
+            onSetSymptomsOn={handleSetSymptomsOn}
+            symptoms={symptoms}
+            onAddSymptom={handleAddSymptom}
+            onUpdateSymptom={handleUpdateSymptom}
+            onLoadProfile={handleLoadProfile}
+            onLoadSample={handleLoadSample}
+            onFinishToCabinet={handleFinishChat}
+          />
+        ) : (
+          <>
+            <header className="hd">
+              <button
+                type="button"
+                className="brand-btn"
+                onClick={() => setTab("cabinet")}
+              >
+                <LogoMark size={32} />
+                <span className="brand-name">{APP_NAME}</span>
+              </button>
+
+              <div className="avatar-row">
+                <button
+                  type="button"
+                  className="avatar-btn"
+                  onClick={() => setTab("profiles")}
+                  title="Switch profile"
+                  aria-label="Profiles"
+                >
+                  {initialChar}
+                </button>
+                <button
+                  type="button"
+                  className="avatar-btn ghost"
+                  onClick={handleStartNewChat}
+                  title="Add new person"
+                  aria-label="Add new person"
+                >
+                  +
+                </button>
+              </div>
+            </header>
+
+            {tab === "cabinet" && (
+              <CabinetView
+                patient={patient}
+                setPatient={setPatient}
+                meds={meds}
+                onAddMatchedMed={handleAddMatchedMed}
+                onUpdateMed={handleUpdateMed}
+                onRemoveMed={handleRemoveMed}
+                onAddSymptomText={handleAddSymptomText}
+                flagCount={flagCount}
+                loadingCheck={loadingCheck}
+              />
+            )}
+
+            {tab === "report" && (
+              <ReportView
+                patient={patient}
+                meds={meds}
+                diet={diet}
+                symptomsOn={symptomsOn}
+                symptoms={symptoms}
+                results={results}
+                loading={loadingCheck}
+                waking={waking}
+                backendFailed={backendFailed}
+                onSaveCurrentProfile={() => saveCurrentProfile()}
+                onGoToCabinet={() => setTab("cabinet")}
+              />
+            )}
+
+            {tab === "profiles" && (
+              <ProfilesView
+                profiles={profiles}
+                activeLabel={patient.label}
+                onLoadProfile={handleLoadProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onDeleteAllProfiles={handleDeleteAllProfiles}
+                onNewPersonChat={handleStartNewChat}
+                onLoadSample={handleLoadSample}
+              />
+            )}
+
+            <nav className="tabs" aria-label="Main navigation">
+              <button
+                type="button"
+                className={`tab-btn ${tab === "cabinet" ? "on" : ""}`}
+                onClick={() => setTab("cabinet")}
+              >
+                <CabinetIcon size={21} />
+                <span>Cabinet</span>
+              </button>
+
+              <button
+                type="button"
+                className={`tab-btn ${tab === "report" ? "on" : ""}`}
+                onClick={() => setTab("report")}
+              >
+                <ReportIcon size={21} />
+                <span>Report</span>
+                {flagCount > 0 && <span className="tab-badge">{flagCount}</span>}
+              </button>
+
+              <button
+                type="button"
+                className={`tab-btn ${tab === "profiles" ? "on" : ""}`}
+                onClick={() => setTab("profiles")}
+              >
+                <UsersIcon size={21} />
+                <span>Profiles</span>
+              </button>
+            </nav>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default App;
