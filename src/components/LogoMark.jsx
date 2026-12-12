@@ -20,7 +20,7 @@ export function LogoMark({ size = 34 }) {
         </clipPath>
       </defs>
       <g transform="rotate(-40 16 16)">
-        <g clipPath={`url(#${clipId})`} fill="#F63A5A">
+        <g clipPath={`url(#${clipId})`} fill="#EC3357">
           <rect x="2" y="9" width="13.5" height="14" />
           <rect x="18.1" y="9" width="2.3" height="14" />
           <rect x="22.3" y="9" width="2.3" height="14" />

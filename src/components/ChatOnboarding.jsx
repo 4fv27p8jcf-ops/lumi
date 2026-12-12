@@ -31,6 +31,7 @@ export function ChatOnboarding({
   setPatient,
   meds,
   onAddMatchedMed,
+  onAddUnlistedMed,
   onUpdateMed,
   onRemoveMed,
   diet,
@@ -89,6 +90,7 @@ export function ChatOnboarding({
       return undefined;
     }
     const mySeq = ++seqRef.current;
+    const ctrl = new AbortController();
     setSearching(true);
     setWaking(false);
     setSearchErr("");
@@ -98,13 +100,13 @@ export function ChatOnboarding({
         if (seqRef.current === mySeq) setWaking(true);
       }, 2400);
       try {
-        const res = await searchDrugs(q, 8);
-        if (seqRef.current !== mySeq) return;
+        const res = await searchDrugs(q, 8, { signal: ctrl.signal });
+        if (seqRef.current !== mySeq || ctrl.signal.aborted) return;
         const list = res.results || [];
         setMedResults(list);
         setSearchErr(list.length === 0 ? "No match found — check spelling or try the salt name." : "");
       } catch {
-        if (seqRef.current !== mySeq) return;
+        if (ctrl.signal.aborted || seqRef.current !== mySeq) return;
         setMedResults([]);
         setSearchErr("Could not reach the database right now. Try again in a moment.");
       } finally {
@@ -114,8 +116,11 @@ export function ChatOnboarding({
           setWaking(false);
         }
       }
-    }, 220);
-    return () => clearTimeout(timer);
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [medQuery]);
 
   const activeMed = meds.find((m) => m.id === activeMedId) || meds[meds.length - 1] || null;
@@ -131,6 +136,16 @@ export function ChatOnboarding({
 
   function pickMedicine(item) {
     const id = onAddMatchedMed(item);
+    setActiveMedId(id);
+    setMedQuery("");
+    setMedResults([]);
+    setSearchErr("");
+  }
+
+  function pickUnlistedMedicine(rawName) {
+    if (!onAddUnlistedMed) return;
+    const id = onAddUnlistedMed(rawName);
+    if (!id) return;
     setActiveMedId(id);
     setMedQuery("");
     setMedResults([]);
@@ -495,28 +510,46 @@ export function ChatOnboarding({
               <div className="chat-block">
                 <div className="sm">Added ({meds.length}):</div>
                 <div className="chip-row">
-                  {meds.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className={`chip ${activeMed && activeMed.id === m.id ? "on" : ""}`}
-                      onClick={() => setActiveMedId(m.id)}
-                    >
-                      {m.matched ? m.matched.name : m.query}
-                    </button>
-                  ))}
+                  {meds.map((m) => {
+                    const saltsText = m.matched
+                      ? formatMatchedSalts(m.matched) || (m.matched.salts || []).join(" + ")
+                      : "";
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`med-chip ${activeMed && activeMed.id === m.id ? "on" : ""}`}
+                        onClick={() => setActiveMedId(m.id)}
+                      >
+                        <span className="med-chip-name">
+                          {m.matched ? m.matched.name : m.query}
+                        </span>
+                        {saltsText ? (
+                          <span className="med-chip-salts">{saltsText}</span>
+                        ) : (
+                          <span className="unverified-tag">Not checked · not in DB</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {activeMed && activeMed.matched && (
+            {activeMed && (
               <>
-                <div className="bub me">{activeMed.matched.name}</div>
-                <div className="bub bot">
-                  Found <b>{activeMed.matched.name}</b> — {formatMatchedSalts(activeMed.matched)}. How often?
-                </div>
+                <div className="bub me">{activeMed.matched ? activeMed.matched.name : activeMed.query}</div>
+                {activeMed.matched ? (
+                  <div className="bub bot">
+                    Found <b>{activeMed.matched.name}</b> — {formatMatchedSalts(activeMed.matched)}. How often?
+                  </div>
+                ) : (
+                  <div className="warn-box" style={{ fontSize: 13.5 }}>
+                    <b>{activeMed.query}</b> was not matched in our database — <b>not checked</b> for duplicates or interactions. You can still set timing below so it appears on your doctor&apos;s list.
+                  </div>
+                )}
 
-                {needsManualMg(activeMed) && (
+                {activeMed.matched && needsManualMg(activeMed) && (
                   <input
                     className="input-pill"
                     type="number"
@@ -581,7 +614,7 @@ export function ChatOnboarding({
               </>
             )}
 
-            {medEntryMode && (!activeMed || !activeMed.matched) && (
+            {medEntryMode && !activeMed && (
               <div className="chat-block">
                 <div className="search-pill">
                   <SearchIcon size={18} />
@@ -626,6 +659,19 @@ export function ChatOnboarding({
                     ))}
                   </div>
                 )}
+
+                {!searching &&
+                  medQuery.trim().length >= 2 &&
+                  !medResults.some((r) => r.name.toLowerCase() === medQuery.trim().toLowerCase()) && (
+                    <button
+                      type="button"
+                      className="chip"
+                      style={{ alignSelf: "flex-start", fontSize: 13 }}
+                      onClick={() => pickUnlistedMedicine(medQuery)}
+                    >
+                      + Add &ldquo;{medQuery.trim()}&rdquo; as unlisted (not checked)
+                    </button>
+                  )}
               </div>
             )}
           </>

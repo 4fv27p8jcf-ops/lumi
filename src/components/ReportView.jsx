@@ -5,6 +5,7 @@ import {
   SEV_LABEL,
   buildSummaryText,
   cap,
+  formatMatchedSalts,
   joinNames,
   timelineEvents,
 } from "../lib/rules.js";
@@ -27,6 +28,7 @@ export function ReportView({
   const [fallbackText, setFallbackText] = useState("");
 
   const usable = meds.filter((m) => m.matched);
+  const unchecked = meds.filter((m) => (m.query || "").trim() && !m.matched);
 
   async function handleCopy() {
     if (!results) return;
@@ -66,23 +68,45 @@ export function ReportView({
     <div className="screen-body" style={{ paddingBottom: 28 }}>
       <div>
         <h1 className="screen-title">
-          {usable.length === 0
+          {meds.length === 0
             ? "Report"
-            : loading
-              ? "Checking medicines..."
-              : flagCount > 0
-                ? `${flagCount} thing${flagCount === 1 ? "" : "s"} to ask your doctor`
-                : "Report ready"}
+            : usable.length === 0
+              ? "Not checked yet"
+              : loading
+                ? "Checking medicines..."
+                : flagCount > 0
+                  ? `${flagCount} thing${flagCount === 1 ? "" : "s"} to ask your doctor`
+                  : unchecked.length > 0
+                    ? `Checked ${usable.length} of ${meds.length} medicines`
+                    : "Report ready"}
         </h1>
         {patient.label && (
           <p className="sub">Prepared for {patient.label}</p>
         )}
       </div>
 
-      {usable.length === 0 ? (
+      {meds.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div className="warn-box">
             Add at least one medicine in the Cabinet to generate a report.
+          </div>
+          <button type="button" className="btn-primary" onClick={onGoToCabinet}>
+            Go to Cabinet
+          </button>
+        </div>
+      ) : usable.length === 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="warn-box">
+            <b>None of these medicines were matched in our database ({unchecked.length} not checked).</b>{" "}
+            lumi could not run interaction checks on unlisted entries — ask your doctor or pharmacist directly.
+          </div>
+          <div className="report-med-card">
+            {unchecked.map((m) => (
+              <div key={m.id} className="report-med-row">
+                <strong style={{ fontSize: 14 }}>{m.query}</strong>
+                <span className="unverified-tag">Not checked · not in database</span>
+              </div>
+            ))}
           </div>
           <button type="button" className="btn-primary" onClick={onGoToCabinet}>
             Go to Cabinet
@@ -104,6 +128,36 @@ export function ReportView({
               Could not reach the shared medicine database. Showing built-in local checks only.
             </div>
           )}
+
+          {unchecked.length > 0 && (
+            <div className="warn-box">
+              <b>Not checked (outside our database):</b>{" "}
+              {joinNames(unchecked.map((m) => m.query))}. Excluded from the checked count — ask your doctor or pharmacist directly.
+            </div>
+          )}
+
+          <div className="report-med-card">
+            <div className="sm" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Medicines in this report ({usable.length} checked{unchecked.length > 0 ? ` · ${unchecked.length} not checked` : ""})
+            </div>
+            {meds.map((m) => {
+              const saltsText = m.matched
+                ? formatMatchedSalts(m.matched) || (m.matched.salts || []).join(" + ")
+                : "";
+              return (
+                <div key={m.id} className="report-med-row">
+                  <strong style={{ fontSize: 14 }}>
+                    {m.matched ? m.matched.name : m.query}
+                  </strong>
+                  {saltsText ? (
+                    <span className="sm">{saltsText}</span>
+                  ) : (
+                    <span className="unverified-tag">Not checked · not in database</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
           {results.notices.map((n, i) => (
             <div key={i} className="warn-box">
@@ -133,15 +187,26 @@ export function ReportView({
           )}
 
           {flagCount === 0 && (
-            <div className="ok-box">
-              <span className="sev ok" style={{ marginBottom: 8 }}>Nothing flagged</span>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                Nothing was flagged in our database.
+            unchecked.length > 0 ? (
+              <div className="warn-box">
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                  Nothing flagged across the {usable.length} checked medicine{usable.length === 1 ? "" : "s"}.
+                </div>
+                <div>
+                  {unchecked.length} unlisted medicine{unchecked.length === 1 ? " was" : "s were"} excluded and could not be checked — this does not mean the list is safe.
+                </div>
               </div>
-              <div>
-                This does not mean the list is safe — a missing flag can simply mean a medicine or rule is not covered yet.
+            ) : (
+              <div className="ok-box">
+                <span className="sev ok" style={{ marginBottom: 8 }}>Nothing flagged</span>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                  Nothing was flagged in our database.
+                </div>
+                <div>
+                  This does not mean the list is safe — a missing flag can simply mean a medicine or rule is not covered yet.
+                </div>
               </div>
-            </div>
+            )
           )}
 
           <div>

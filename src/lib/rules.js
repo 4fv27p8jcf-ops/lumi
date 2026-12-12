@@ -952,12 +952,16 @@ export function buildSummaryText({ patient, meds, diet, symptomsOn, symptoms, re
     "Medicines:",
   ];
 
+  const unchecked = meds.filter((m) => (m.query || "").trim() && !m.matched);
+  const checkedCount = meds.filter((m) => m.matched).length;
+
   meds
     .filter((m) => (m.query || "").trim())
     .forEach((m) => {
       const info = [];
       const salts = m.matched ? formatMatchedSalts(m.matched) : "";
       if (salts) info.push(salts);
+      else info.push("Not checked — not in database");
       const f = FREQ_BY_KEY[m.freq || ""];
       if (f && f.abbr) info.push(f.abbr);
       if (m.manualMg && Number(m.manualMg) > 0) info.push(`${m.manualMg} mg/dose`);
@@ -983,13 +987,24 @@ export function buildSummaryText({ patient, meds, diet, symptomsOn, symptoms, re
 
   lines.push("");
   if (backendFailed) lines.push("Note: Shared drug database could not be reached; built-in checks only.");
-  if (results.flags.length) {
+  if (unchecked.length) {
+    lines.push(
+      `Not checked (not in database): ${unchecked.map((m) => medDisplay(m)).join(", ")}. Ask your doctor or pharmacist directly.`
+    );
+  }
+  if (results && results.flags.length) {
     lines.push(`Items to double-check (${results.flags.length}):`);
     results.flags.forEach((f, i) => {
       lines.push(`${i + 1}. [${SEV_LABEL[f.sev]} / ${f.kind}] ${f.title}`);
       lines.push(`   Why: ${f.what}`);
       lines.push(`   Consider: ${f.do}`);
     });
+  } else if (checkedCount === 0) {
+    lines.push("None of these medicines could be checked automatically because none matched our database.");
+  } else if (unchecked.length > 0) {
+    lines.push(
+      `Checked ${checkedCount} medicine(s); nothing was flagged among those checked. ${unchecked.length} unlisted medicine(s) were not checked. This does not mean the list is safe.`
+    );
   } else {
     lines.push("Nothing was flagged in our database. This does not mean the list is safe.");
   }

@@ -18,6 +18,7 @@ export function CabinetView({
   setPatient,
   meds,
   onAddMatchedMed,
+  onAddUnlistedMed,
   onUpdateMed,
   onRemoveMed,
   onAddSymptomText,
@@ -44,23 +45,31 @@ export function CabinetView({
       return undefined;
     }
     const mySeq = ++seqRef.current;
+    const ctrl = new AbortController();
     setSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await searchDrugs(q, 8);
-        if (seqRef.current === mySeq) setMedResults(res.results || []);
+        const res = await searchDrugs(q, 8, { signal: ctrl.signal });
+        if (seqRef.current === mySeq && !ctrl.signal.aborted) {
+          setMedResults(res.results || []);
+        }
       } catch {
-        if (seqRef.current === mySeq) setMedResults([]);
+        if (!ctrl.signal.aborted && seqRef.current === mySeq) setMedResults([]);
       } finally {
         if (seqRef.current === mySeq) setSearching(false);
       }
-    }, 220);
-    return () => clearTimeout(timer);
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [medQuery]);
 
   const editingMed = meds.find((m) => m.id === editingMedId) || null;
   const owner = (patient.label || "").trim();
   const title = owner ? `${owner}'s cabinet` : "Your cabinet";
+  const checkedCount = meds.filter((m) => m.matched).length;
+  const uncheckedCount = meds.length - checkedCount;
 
   function medSummary(m) {
     const bits = [];
@@ -91,10 +100,12 @@ export function CabinetView({
         <div>
           <h1 className="screen-title">{title}</h1>
           <p className="sub">
-            {meds.length} medicine{meds.length === 1 ? "" : "s"}
+            {uncheckedCount > 0
+              ? `${checkedCount} checked · ${uncheckedCount} not in DB`
+              : `${meds.length} medicine${meds.length === 1 ? "" : "s"}`}
             {loadingCheck
               ? " · checking..."
-              : meds.length > 0
+              : checkedCount > 0
                 ? ` · ${flagCount} thing${flagCount === 1 ? "" : "s"} to ask your doctor`
                 : ""}
           </p>
@@ -126,24 +137,34 @@ export function CabinetView({
           </div>
         ) : (
           <div className="tile-grid">
-            {meds.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="tile"
-                onClick={() => setEditingMedId(m.id)}
-              >
-                <span className="tile-icon">
-                  <PillIcon size={20} />
-                </span>
-                <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.2 }}>
-                  {m.matched ? m.matched.name : m.query}
-                </div>
-                <div className="sm" style={{ marginTop: "auto" }}>
-                  {medSummary(m)}
-                </div>
-              </button>
-            ))}
+            {meds.map((m) => {
+              const saltsText = m.matched
+                ? formatMatchedSalts(m.matched) || (m.matched.salts || []).join(" + ")
+                : "";
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="tile"
+                  onClick={() => setEditingMedId(m.id)}
+                >
+                  <span className="tile-icon">
+                    <PillIcon size={20} />
+                  </span>
+                  <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.2 }}>
+                    {m.matched ? m.matched.name : m.query}
+                  </div>
+                  {saltsText ? (
+                    <div className="tile-salts">{saltsText}</div>
+                  ) : (
+                    <span className="unverified-tag">Not checked</span>
+                  )}
+                  <div className="sm" style={{ marginTop: "auto" }}>
+                    {medSummary(m)}
+                  </div>
+                </button>
+              );
+            })}
 
             <button type="button" className="tile add" onClick={openAddMedSheet}>
               <span style={{ fontSize: 26, lineHeight: 1 }}>+</span>
@@ -177,11 +198,13 @@ export function CabinetView({
                 <div style={{ fontWeight: 700, fontSize: 18 }}>
                   {editingMed.matched ? editingMed.matched.name : editingMed.query}
                 </div>
-                <div className="sm">
-                  {editingMed.matched
-                    ? formatMatchedSalts(editingMed.matched)
-                    : ""}
-                </div>
+                {editingMed.matched ? (
+                  <div className="sm">{formatMatchedSalts(editingMed.matched)}</div>
+                ) : (
+                  <span className="unverified-tag" style={{ marginTop: 4 }}>
+                    Not checked · not in database
+                  </span>
+                )}
               </div>
             </div>
 
@@ -297,6 +320,23 @@ export function CabinetView({
                     ))}
                   </div>
                 )}
+                {!searching &&
+                  medQuery.trim().length >= 2 &&
+                  onAddUnlistedMed &&
+                  !medResults.some((r) => r.name.toLowerCase() === medQuery.trim().toLowerCase()) && (
+                    <button
+                      type="button"
+                      className="chip"
+                      style={{ alignSelf: "flex-start", fontSize: 13 }}
+                      onClick={() => {
+                        const newId = onAddUnlistedMed(medQuery);
+                        setChangeOpen(false);
+                        if (newId) setEditingMedId(newId);
+                      }}
+                    >
+                      + Add &ldquo;{medQuery.trim()}&rdquo; as unlisted (not checked)
+                    </button>
+                  )}
               </div>
             )}
 

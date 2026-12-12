@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { APP_NAME } from "./config/brand.js";
-import { checkInteractions, searchDrugs } from "./lib/api.js";
+import { checkInteractions, searchDrugs, warmBackend } from "./lib/api.js";
 import { deleteProfileById, loadProfiles, saveProfileSnapshot } from "./lib/profiles.js";
 import {
   expandDietTagsForBackend,
@@ -57,14 +57,25 @@ export function App() {
 
   const nextIdRef = useRef(100);
   const checkSeqRef = useRef(0);
+  const lastBackendRef = useRef({ key: "", res: null, failed: false });
+
+  useEffect(() => {
+    warmBackend();
+  }, []);
 
   function nextId() {
     return nextIdRef.current++;
   }
 
-  // Keep mobile shell pinned to iOS Safari visualViewport when keyboard opens/closes
+  // Keep mobile shell pinned to iOS Safari visualViewport in app modes; allow natural window scroll on Home
   useEffect(() => {
     const root = document.documentElement;
+    if (mode === "home") {
+      root.style.removeProperty("--app-vh");
+      root.style.removeProperty("--app-top");
+      window.scrollTo(0, 0);
+      return undefined;
+    }
     const syncViewport = () => {
       if (window.innerWidth >= 520) {
         root.style.removeProperty("--app-vh");
@@ -106,7 +117,7 @@ export function App() {
       window.removeEventListener("resize", syncViewport);
       window.removeEventListener("focusout", onFocusOut);
     };
-  }, []);
+  }, [mode]);
 
   // Run interaction checks whenever in Cabinet/Report/Profiles with matched medicines
   useEffect(() => {
@@ -121,13 +132,6 @@ export function App() {
     }
 
     const mySeq = ++checkSeqRef.current;
-    setLoadingCheck(true);
-    setWaking(false);
-
-    const wakeTimer = setTimeout(() => {
-      if (checkSeqRef.current === mySeq) setWaking(true);
-    }, 2400);
-
     const today = new Date().toISOString().slice(0, 10);
     const localMeds = usable.map((m) => ({
       id: m.id,
@@ -169,12 +173,38 @@ export function App() {
       lifestyle: dietTags,
     };
 
+    const payloadKey = JSON.stringify(payload);
+    if (lastBackendRef.current.key === payloadKey && lastBackendRef.current.res) {
+      const localRes = runLocalRules(
+        localMeds,
+        diet,
+        symptoms,
+        symptomsOn === true,
+        { age: patient.age, conds: patient.conds || {}, pregnant: patient.pregnant },
+        today
+      );
+      setBackendFailed(lastBackendRef.current.failed);
+      setResults(mergeResults(lastBackendRef.current.res, localRes));
+      setLoadingCheck(false);
+      setWaking(false);
+      return undefined;
+    }
+
+    const ctrl = new AbortController();
+    setLoadingCheck(true);
+    setWaking(false);
+
+    const wakeTimer = setTimeout(() => {
+      if (checkSeqRef.current === mySeq) setWaking(true);
+    }, 2400);
+
     (async () => {
       let backendRes;
       let failed = false;
       try {
-        backendRes = await checkInteractions(payload);
+        backendRes = await checkInteractions(payload, { signal: ctrl.signal });
       } catch {
+        if (ctrl.signal.aborted || checkSeqRef.current !== mySeq) return;
         backendRes = {
           duplicates: [],
           drug_drug_interactions: [],
@@ -185,8 +215,9 @@ export function App() {
       } finally {
         clearTimeout(wakeTimer);
       }
-      if (checkSeqRef.current !== mySeq) return;
+      if (checkSeqRef.current !== mySeq || ctrl.signal.aborted) return;
 
+      lastBackendRef.current = { key: payloadKey, res: backendRes, failed };
       const localRes = runLocalRules(
         localMeds,
         diet,
@@ -201,7 +232,10 @@ export function App() {
       setWaking(false);
     })();
 
-    return () => clearTimeout(wakeTimer);
+    return () => {
+      ctrl.abort();
+      clearTimeout(wakeTimer);
+    };
   }, [mode, patient, meds, diet, symptomsOn, symptoms]);
 
   function handleAddMatchedMed(matched) {
@@ -212,6 +246,27 @@ export function App() {
         id,
         query: matched.name,
         matched,
+        freq: "",
+        slots: [],
+        since: "",
+        sinceDate: "",
+        reason: "",
+        manualMg: "",
+      },
+    ]);
+    return id;
+  }
+
+  function handleAddUnlistedMed(rawName) {
+    const clean = String(rawName || "").trim().slice(0, 80);
+    if (!clean) return null;
+    const id = nextId();
+    setMeds((prev) => [
+      ...prev,
+      {
+        id,
+        query: clean,
+        matched: null,
         freq: "",
         slots: [],
         since: "",
@@ -371,6 +426,7 @@ export function App() {
             setPatient={setPatient}
             meds={meds}
             onAddMatchedMed={handleAddMatchedMed}
+            onAddUnlistedMed={handleAddUnlistedMed}
             onUpdateMed={handleUpdateMed}
             onRemoveMed={handleRemoveMed}
             diet={diet}
@@ -426,6 +482,7 @@ export function App() {
                 setPatient={setPatient}
                 meds={meds}
                 onAddMatchedMed={handleAddMatchedMed}
+                onAddUnlistedMed={handleAddUnlistedMed}
                 onUpdateMed={handleUpdateMed}
                 onRemoveMed={handleRemoveMed}
                 onAddSymptomText={handleAddSymptomText}
