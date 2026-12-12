@@ -352,11 +352,12 @@ export function App() {
 
   const initialChar = ((patient.label || "").trim() || "M").charAt(0).toUpperCase();
   const flagCount = results ? results.flags.length : 0;
+  const isHome = mode === "home";
 
   return (
-    <div className="app-stage">
-      <div className="phone-shell">
-        {mode === "home" ? (
+    <div className={`app-stage ${isHome ? "is-home" : ""}`}>
+      <div className={`phone-shell ${isHome ? "is-home" : ""}`}>
+        {isHome ? (
           <HomeView
             profiles={profiles}
             onStartNewCheck={handleStartNewChat}
