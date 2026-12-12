@@ -18,7 +18,7 @@
   /* Clinical severity colours — never used decoratively */
   --maj: #C62828;
   --mod: #B86E00;
-  --min: #2E7D32;
+  --min: #2B5168;
   --ok: #1B7F5C;
 }
 
@@ -777,7 +777,27 @@ h1, h2, h3 {
   flex: none;
 }
 
-/* Severity Badges */
+/* Severity Scale & Badges */
+.sev-scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sev-scale-item {
+  border-radius: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--surf);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sev-scale-item.major { border-top: 3px solid var(--maj); }
+.sev-scale-item.moderate { border-top: 3px solid var(--mod); }
+.sev-scale-item.minor { border-top: 3px solid var(--min); }
+
 .sev {
   display: inline-block;
   font-size: 12px;
@@ -792,13 +812,28 @@ h1, h2, h3 {
 .sev.ok { background: var(--ok); }
 
 .flag-row {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--min);
+  background: var(--bg);
+  padding: 14px 14px;
+  margin-bottom: 10px;
   break-inside: avoid;
 }
 
-.flag-row:last-of-type {
-  border-bottom: none;
+.flag-row.sev-major {
+  border-left-color: var(--maj);
+  background: #FFF9F9;
+}
+
+.flag-row.sev-moderate {
+  border-left-color: var(--mod);
+  background: #FFFDF8;
+}
+
+.flag-row.sev-minor {
+  border-left-color: var(--min);
+  background: #F8FBFD;
 }
 
 .ok-box {

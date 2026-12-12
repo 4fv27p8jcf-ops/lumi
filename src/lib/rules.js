@@ -344,6 +344,7 @@ const POLY_RULE = {
 
 export const SEV_RANK = { major: 0, moderate: 1, minor: 2 };
 export const SEV_LABEL = { major: "Major", moderate: "Moderate", minor: "Minor" };
+export const SEV_HINT = { major: "Discuss soon", moderate: "Worth asking", minor: "Good to know" };
 
 export function cap(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
@@ -752,8 +753,16 @@ export function mergeResults(backendResult, localResult) {
       const flat = Object.values(x.brands_involved).reduce((acc, arr) => acc.concat(arr || []), []);
       brands = brandNamesFrom(flat);
     }
+    const sevTier =
+      x.severity_tier === "major" || x.severity_tier === "moderate" || x.severity_tier === "minor"
+        ? x.severity_tier
+        : x.severity === "severe"
+          ? "major"
+          : x.severity === "minor"
+            ? "minor"
+            : "moderate";
     const item = {
-      sev: x.severity === "severe" ? "major" : "moderate",
+      sev: sevTier,
       kind: "Interaction",
       source: "shared",
       title: `Interaction: ${salts.join(" + ")}`,

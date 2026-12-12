@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { MEDICAL_DISCLAIMER } from "../config/brand.js";
 import {
+  SEV_HINT,
   SEV_LABEL,
   buildSummaryText,
   cap,
@@ -110,6 +111,27 @@ export function ReportView({
             </div>
           ))}
 
+          {flagCount > 0 && (
+            <div className="sev-scale" aria-label="Severity scale">
+              {[
+                { key: "major", label: "Major", hint: "Discuss soon" },
+                { key: "moderate", label: "Moderate", hint: "Worth asking" },
+                { key: "minor", label: "Minor", hint: "Good to know" },
+              ].map((tier) => {
+                const cnt = results.flags.filter((f) => f.sev === tier.key).length;
+                return (
+                  <div key={tier.key} className={`sev-scale-item ${tier.key}`}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: 12.5 }}>{tier.label}</strong>
+                      <span style={{ fontWeight: 700, fontSize: 13 }}>{cnt}</span>
+                    </div>
+                    <span className="sm" style={{ fontSize: 11 }}>{tier.hint}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {flagCount === 0 && (
             <div className="ok-box">
               <span className="sev ok" style={{ marginBottom: 8 }}>Nothing flagged</span>
@@ -124,10 +146,12 @@ export function ReportView({
 
           <div>
             {results.flags.map((f, i) => (
-              <article key={i} className="flag-row">
-                <span className={`sev ${f.sev}`}>{SEV_LABEL[f.sev]}</span>
-                <span className="sm" style={{ marginLeft: 8 }}>{f.kind}</span>
-                <b style={{ display: "block", fontSize: 16, marginTop: 6, marginBottom: 4 }}>
+              <article key={i} className={`flag-row sev-${f.sev}`}>
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                  <span className={`sev ${f.sev}`}>{SEV_LABEL[f.sev]} · {SEV_HINT[f.sev]}</span>
+                  <span className="sm">{f.kind}</span>
+                </div>
+                <b style={{ display: "block", fontSize: 16, marginTop: 8, marginBottom: 4 }}>
                   {f.title}
                 </b>
                 <p style={{ margin: "0 0 6px", color: "var(--mute)", fontSize: 14 }}>
