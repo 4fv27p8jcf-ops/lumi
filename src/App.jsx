@@ -12,6 +12,7 @@ import {
   symDisplay,
 } from "./lib/rules.js";
 import { LogoMark } from "./components/LogoMark.jsx";
+import { HomeView } from "./components/HomeView.jsx";
 import { ChatOnboarding } from "./components/ChatOnboarding.jsx";
 import { CabinetView } from "./components/CabinetView.jsx";
 import { ReportView } from "./components/ReportView.jsx";
@@ -24,7 +25,7 @@ function emptyPatient() {
 
 export function App() {
   const [profiles, setProfiles] = useState(() => loadProfiles());
-  const [mode, setMode] = useState(() => (loadProfiles().length > 0 ? "cabinet" : "chat"));
+  const [mode, setMode] = useState("home"); // "home" | "chat" | "cabinet"
   const [tab, setTab] = useState("cabinet"); // "cabinet" | "report" | "profiles"
 
   const [patient, setPatient] = useState(() => {
@@ -50,6 +51,7 @@ export function App() {
 
   const [results, setResults] = useState(null);
   const [loadingCheck, setLoadingCheck] = useState(false);
+  const [resolvingSample, setResolvingSample] = useState(false);
   const [waking, setWaking] = useState(false);
   const [backendFailed, setBackendFailed] = useState(false);
 
@@ -59,6 +61,52 @@ export function App() {
   function nextId() {
     return nextIdRef.current++;
   }
+
+  // Keep mobile shell pinned to iOS Safari visualViewport when keyboard opens/closes
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncViewport = () => {
+      if (window.innerWidth >= 520) {
+        root.style.removeProperty("--app-vh");
+        root.style.removeProperty("--app-top");
+        return;
+      }
+      const vv = window.visualViewport;
+      if (vv) {
+        root.style.setProperty("--app-vh", `${Math.round(vv.height)}px`);
+        root.style.setProperty("--app-top", `${Math.round(vv.offsetTop)}px`);
+      } else {
+        root.style.setProperty("--app-vh", `${window.innerHeight}px`);
+        root.style.setProperty("--app-top", "0px");
+      }
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    const onFocusOut = () => {
+      setTimeout(() => {
+        window.scrollTo(0, 0);
+        syncViewport();
+      }, 60);
+    };
+
+    syncViewport();
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener("resize", syncViewport);
+      vv.addEventListener("scroll", syncViewport);
+    }
+    window.addEventListener("resize", syncViewport);
+    window.addEventListener("focusout", onFocusOut);
+    return () => {
+      if (vv) {
+        vv.removeEventListener("resize", syncViewport);
+        vv.removeEventListener("scroll", syncViewport);
+      }
+      window.removeEventListener("resize", syncViewport);
+      window.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
 
   // Run interaction checks whenever in Cabinet/Report/Profiles with matched medicines
   useEffect(() => {
@@ -277,24 +325,29 @@ export function App() {
       manualMg: "",
     }));
     setMeds(initialMeds);
+    setResolvingSample(true);
     setMode("cabinet");
     setTab("cabinet");
 
-    const resolved = await Promise.all(
-      initialMeds.map(async (m) => {
-        try {
-          const res = await searchDrugs(m.query, 5);
-          const exact =
-            (res.results || []).find((x) => x.name === m.query) ||
-            (res.results || [])[0] ||
-            null;
-          return { ...m, matched: exact };
-        } catch {
-          return m;
-        }
-      })
-    );
-    setMeds(resolved);
+    try {
+      const resolved = await Promise.all(
+        initialMeds.map(async (m) => {
+          try {
+            const res = await searchDrugs(m.query, 5);
+            const exact =
+              (res.results || []).find((x) => x.name === m.query) ||
+              (res.results || [])[0] ||
+              null;
+            return { ...m, matched: exact };
+          } catch {
+            return m;
+          }
+        })
+      );
+      setMeds(resolved);
+    } finally {
+      setResolvingSample(false);
+    }
   }
 
   const initialChar = ((patient.label || "").trim() || "M").charAt(0).toUpperCase();
@@ -303,7 +356,14 @@ export function App() {
   return (
     <div className="app-stage">
       <div className="phone-shell">
-        {mode === "chat" ? (
+        {mode === "home" ? (
+          <HomeView
+            profiles={profiles}
+            onStartNewCheck={handleStartNewChat}
+            onOpenProfile={handleLoadProfile}
+            onLoadSample={handleLoadSample}
+          />
+        ) : mode === "chat" ? (
           <ChatOnboarding
             profiles={profiles}
             patient={patient}
@@ -322,6 +382,7 @@ export function App() {
             onLoadProfile={handleLoadProfile}
             onLoadSample={handleLoadSample}
             onFinishToCabinet={handleFinishChat}
+            onGoHome={() => setMode("home")}
           />
         ) : (
           <>
@@ -329,7 +390,8 @@ export function App() {
               <button
                 type="button"
                 className="brand-btn"
-                onClick={() => setTab("cabinet")}
+                onClick={() => setMode("home")}
+                aria-label="Back to home page"
               >
                 <LogoMark size={32} />
                 <span className="brand-name">{APP_NAME}</span>
@@ -367,7 +429,7 @@ export function App() {
                 onRemoveMed={handleRemoveMed}
                 onAddSymptomText={handleAddSymptomText}
                 flagCount={flagCount}
-                loadingCheck={loadingCheck}
+                loadingCheck={loadingCheck || resolvingSample}
               />
             )}
 
@@ -379,7 +441,7 @@ export function App() {
                 symptomsOn={symptomsOn}
                 symptoms={symptoms}
                 results={results}
-                loading={loadingCheck}
+                loading={loadingCheck || resolvingSample}
                 waking={waking}
                 backendFailed={backendFailed}
                 onSaveCurrentProfile={() => saveCurrentProfile()}

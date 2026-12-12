@@ -43,8 +43,9 @@ export function ChatOnboarding({
   onLoadProfile,
   onLoadSample,
   onFinishToCabinet,
+  onGoHome,
 }) {
-  const [step, setStep] = useState(0); // 0 Welcome, 1 About, 2 Conditions, 3 Medicines, 4 Food/Symptoms, 5 Ready
+  const [step, setStep] = useState(1); // 0 Welcome, 1 About, 2 Conditions, 3 Medicines, 4 Food/Symptoms, 5 Ready
   const [aboutStage, setAboutStage] = useState(0); // 0 name, 1 age, 2 sex, 3 pregnant (optional)
   const [condQuery, setCondQuery] = useState("");
   const [medEntryMode, setMedEntryMode] = useState(null); // null | "manual" | "photo" | "scan"
@@ -64,6 +65,18 @@ export function ChatOnboarding({
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [step, aboutStage, meds.length, activeMedId, medEntryMode, symptomsOn]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const onResize = () => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const q = medQuery.trim();
@@ -175,8 +188,8 @@ export function ChatOnboarding({
         <button
           type="button"
           className="brand-btn"
-          onClick={() => setStep(0)}
-          aria-label="Restart welcome"
+          onClick={onGoHome}
+          aria-label="Back to home page"
         >
           <LogoMark size={32} />
           <span>
@@ -185,16 +198,14 @@ export function ChatOnboarding({
           </span>
         </button>
 
-        {step > 0 && (
-          <button
-            type="button"
-            className="chip"
-            style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-          >
-            Back
-          </button>
-        )}
+        <button
+          type="button"
+          className="chip"
+          style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
+          onClick={() => (step > 1 ? setStep((s) => s - 1) : onGoHome())}
+        >
+          Back
+        </button>
       </header>
 
       <div className="pg-track" aria-hidden="true">
@@ -752,7 +763,7 @@ export function ChatOnboarding({
             <input
               className="input-pill"
               type="text"
-              placeholder="First name or nickname (e.g. Mom)"
+              placeholder="First name (e.g. Mom)"
               value={patient.label}
               onChange={(e) => setPatient((p) => ({ ...p, label: e.target.value }))}
               onKeyDown={(e) => {
@@ -785,7 +796,7 @@ export function ChatOnboarding({
               min={0}
               max={120}
               inputMode="numeric"
-              placeholder="Age in years (e.g. 64)"
+              placeholder="Age (e.g. 64)"
               value={patient.age}
               onChange={(e) => setPatient((p) => ({ ...p, age: e.target.value }))}
               onKeyDown={(e) => {
