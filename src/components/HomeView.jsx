@@ -35,7 +35,7 @@ const SAMPLE_WA_MARKDOWN = [
   "",
   "*Worth checking with doctor:*",
   "- *Possible overlap:* Dolo 650 + Zerodol-P both contain paracetamol.",
-  "- *Worth discussing:* Ecosprin 75 + Zerodol-P from two clinics.",
+  "- *Worth discussing:* Ecosprin 75 + Zerodol-P can irritate the stomach together \u2014 worth checking with your doctor.",
   "- *Timing note:* Take Glycomet 500 with meals.",
   "",
   "_Illustrative sample. Not medical advice._",
@@ -90,14 +90,16 @@ export function HomeView({
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
+  const [onDark, setOnDark] = useState(false);
   const [scrollCueHidden, setScrollCueHidden] = useState(false);
+  const [slipsVisible, setSlipsVisible] = useState(reducedMotion);
 
   const [drumIndex, setDrumIndex] = useState(0);
   const prevDeltasRef = useRef([]);
 
   const [isUnified, setIsUnified] = useState(reducedMotion);
-  const [storyVisible, setStoryVisible] = useState(false);
-  const [storyCycleKey, setStoryCycleKey] = useState(0);
+  const userToggledStoryRef = useRef(false);
+  const autoPlayedStoryRef = useRef(false);
 
   const [sampleTab, setSampleTab] = useState("page");
   const [timingOpen, setTimingOpen] = useState(false);
@@ -107,14 +109,17 @@ export function HomeView({
   const heroRef = useRef(null);
   const heroCtaRef = useRef(null);
   const footerCtaRef = useRef(null);
-  const storyRef = useRef(null);
+  const closeSectionRef = useRef(null);
+  const slipStackRef = useRef(null);
+  const storyStageRef = useRef(null);
   const driftRefs = useRef([]);
   const copyTimerRef = useRef(null);
 
-  // Sticky header & Beat 3 visibility IntersectionObservers
+  // Sticky header, Rx slips reveal, and Beat 3 one-time diagram transition
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return undefined;
     const observers = [];
+    let storyDelayTimer = null;
 
     if (heroCtaRef.current) {
       const obs = new IntersectionObserver(
@@ -139,21 +144,50 @@ export function HomeView({
       observers.push(obs);
     }
 
-    if (storyRef.current && !reducedMotion) {
+    if (slipStackRef.current && !reducedMotion) {
       const obs = new IntersectionObserver(
         (entries) => {
-          setStoryVisible(entries[0].isIntersecting);
+          if (entries[0].isIntersecting) {
+            setSlipsVisible(true);
+            obs.disconnect();
+          }
         },
         { threshold: 0.25 }
       );
-      obs.observe(storyRef.current);
+      obs.observe(slipStackRef.current);
       observers.push(obs);
     }
 
-    return () => observers.forEach((o) => o.disconnect());
+    if (storyStageRef.current && !reducedMotion) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          if (
+            entries[0].isIntersecting &&
+            !autoPlayedStoryRef.current &&
+            !userToggledStoryRef.current
+          ) {
+            autoPlayedStoryRef.current = true;
+            obs.disconnect();
+            storyDelayTimer = window.setTimeout(() => {
+              if (!userToggledStoryRef.current) {
+                setIsUnified(true);
+              }
+            }, 520);
+          }
+        },
+        { threshold: 0.45 }
+      );
+      obs.observe(storyStageRef.current);
+      observers.push(obs);
+    }
+
+    return () => {
+      window.clearTimeout(storyDelayTimer);
+      observers.forEach((o) => o.disconnect());
+    };
   }, [reducedMotion]);
 
-  // GPU scroll-linked drift for the 7 tray SVG pieces + immediate header blur on scroll
+  // GPU scroll-linked drift + immediate header frost & dark-band header crossfade
   useEffect(() => {
     let rafPending = false;
     const updateHeroScroll = () => {
@@ -161,6 +195,12 @@ export function HomeView({
       const y = window.scrollY || window.pageYOffset || 0;
       setScrolled(y > 4);
       setScrollCueHidden(y > 24);
+
+      if (closeSectionRef.current) {
+        const r = closeSectionRef.current.getBoundingClientRect();
+        setOnDark(r.top <= 60 && r.bottom > 20);
+      }
+
       if (reducedMotion || !heroRef.current) return;
 
       const range = Math.max(heroRef.current.offsetHeight * 0.65, 1);
@@ -197,15 +237,6 @@ export function HomeView({
     return () => window.clearInterval(id);
   }, [reducedMotion]);
 
-  // Beat 3 slow GIF-like loop switching between "3 clinics" and "1 body" while visible
-  useEffect(() => {
-    if (reducedMotion || !storyVisible) return undefined;
-    const id = window.setInterval(() => {
-      setIsUnified((prev) => !prev);
-    }, 3400);
-    return () => window.clearInterval(id);
-  }, [reducedMotion, storyVisible, storyCycleKey]);
-
   useEffect(() => {
     return () => window.clearTimeout(copyTimerRef.current);
   }, []);
@@ -215,8 +246,8 @@ export function HomeView({
   }
 
   function handleStoryMode(mode) {
+    userToggledStoryRef.current = true;
     setIsUnified(mode === "unified");
-    setStoryCycleKey((k) => k + 1);
   }
 
   function scrollToId(e, id) {
@@ -236,7 +267,7 @@ export function HomeView({
       <header
         className={`site-header ${scrolled || pastHero ? "is-frosted" : ""} ${
           pastHero ? "show-nav" : ""
-        } ${pastHero && !footerVisible ? "show-cta" : ""}`}
+        } ${pastHero && !footerVisible ? "show-cta" : ""} ${onDark ? "is-on-dark" : ""}`}
       >
         <a
           href="#hero"
@@ -412,7 +443,7 @@ export function HomeView({
 
         {/* BEAT 2 — THE REALITY */}
         <section className="beat-reality" id="reality" aria-label="The reality of multiple clinics">
-          <p className="reality-copy">Between</p>
+          <p className="reality-copy">Across</p>
 
           <div
             className="condition-drum"
@@ -429,12 +460,12 @@ export function HomeView({
               const isActive = delta === 0;
               const isAdj = Math.abs(delta) === 1;
               const scale = isActive ? 1 : 0.8065;
-              const opacity = isActive ? 1 : isAdj ? 0.22 : 0;
+              const opacity = isActive ? 1 : isAdj ? 1 : 0;
 
               return (
                 <span
                   key={label}
-                  className={`drum-item ${wrapped ? "no-anim" : ""}`}
+                  className={`drum-item ${isActive ? "is-active" : "is-inactive"} ${wrapped ? "no-anim" : ""}`}
                   aria-hidden={isActive ? undefined : "true"}
                   style={{
                     transform: `translate3d(0, calc(-50% + ${delta * DRUM_ROW_H}px), 0) scale(${scale})`,
@@ -448,11 +479,15 @@ export function HomeView({
               );
             })}
           </div>
-          <p className="drum-static">Diabetes, High BP, Thyroid &amp; more</p>
+          <p className="drum-static">Across Diabetes, High BP, Thyroid &amp; more</p>
 
-          <p className="reality-copy">most families juggle multiple OPDs.</p>
+          <p className="reality-copy">&amp; more, most families juggle multiple OPDs.</p>
 
-          <div className="slip-stack" aria-label="Three separate specialist prescription slips">
+          <div
+            className={`slip-stack ${slipsVisible ? "is-revealed" : ""}`}
+            ref={slipStackRef}
+            aria-label="Three separate specialist prescription slips"
+          >
             <div className="rx-slip is-left">
               <div className="slip-meta">
                 <span className="slip-clinic">Heart</span>
@@ -507,7 +542,6 @@ export function HomeView({
         <section
           className={`beat-story ${isUnified ? "is-unified" : ""}`}
           id="storySection"
-          ref={storyRef}
           aria-label="From separate clinics to one picture"
         >
           <div className="story-eyebrow-wrap" aria-live="polite">
@@ -520,7 +554,7 @@ export function HomeView({
             <span className="story-title-muted">Separate clinics don&rsquo;t see it all.</span>
           </h2>
 
-          <div className="story-stage" aria-hidden="true">
+          <div className="story-stage" ref={storyStageRef} aria-hidden="true">
             <div className="story-halo" />
 
             <div className="clinic-zone zone-heart"><span className="clinic-zone-label">Heart</span></div>
@@ -637,7 +671,7 @@ export function HomeView({
 
                   <div className="flag-box slate">
                     <div className="flag-head">Worth discussing</div>
-                    <p className="flag-text">Ecosprin 75 + Zerodol-P from two clinics.</p>
+                    <p className="flag-text">Ecosprin 75 + Zerodol-P can irritate the stomach together &mdash; worth checking with your doctor.</p>
                   </div>
                 </div>
 
@@ -694,7 +728,7 @@ export function HomeView({
                   </p>
                   <ul>
                     <li>&bull; <strong>Possible overlap:</strong> Dolo 650 + Zerodol-P both contain paracetamol.</li>
-                    <li>&bull; <strong>Worth discussing:</strong> Ecosprin 75 + Zerodol-P from two clinics.</li>
+                    <li>&bull; <strong>Worth discussing:</strong> Ecosprin 75 + Zerodol-P can irritate the stomach together &mdash; worth checking with your doctor.</li>
                     <li>&bull; <strong>Timing note:</strong> Take Glycomet 500 with meals.</li>
                   </ul>
                   <p className="wa-muted">Illustrative sample &middot; Not medical advice.</p>
@@ -715,7 +749,12 @@ export function HomeView({
         </section>
 
         {/* BEAT 5 — THE QUIET CLOSE */}
-        <section className="beat-close" id="trust-close" aria-label="Evidence, privacy, and get started">
+        <section
+          className="beat-close"
+          id="trust-close"
+          ref={closeSectionRef}
+          aria-label="Evidence, privacy, and get started"
+        >
           <p className="close-eyebrow">Built by a doctor &middot; Made for India</p>
           <h2 className="close-title">
             {APP_NAME} shows.<br />Your doctor decides.
