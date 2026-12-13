@@ -267,7 +267,7 @@ export function HomeView({
     <div className="v4-shell">
       <header
         className={`site-header ${scrolled || pastHero ? "is-frosted" : ""} ${
-          pastHero ? "show-nav" : ""
+          pastHero ? "is-dense" : ""
         } ${pastHero && !footerVisible ? "show-cta" : ""} ${onDark ? "is-on-dark" : ""}`}
       >
         <a
@@ -627,7 +627,7 @@ export function HomeView({
                 <LogoMark size={22} />
                 <div>
                   <h3 className="sample-name">{APP_NAME} report</h3>
-                  <p className="sample-sub">Sample &middot; 4 meds</p>
+                  <p className="sample-sub">{SAMPLES[0].patient.label}&apos;s sample &middot; 4 meds</p>
                 </div>
               </div>
 
@@ -701,7 +701,7 @@ export function HomeView({
                     className="pill-bordered"
                     onClick={() => onLoadSample(SAMPLES[0])}
                   >
-                    Try a live sample
+                    Try a live sample ({SAMPLES[0].patient.label})
                   </button>
                 </div>
 
@@ -848,7 +848,7 @@ export function HomeView({
           </a>
         </p>
         <p className="footer-credit" style={{ marginTop: 3 }}>
-          by Dr. Shubham Kumar
+          by Dr. Shubham Kumar (MBBS)
         </p>
       </footer>
     </div>

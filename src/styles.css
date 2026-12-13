@@ -126,7 +126,9 @@ h1, h2, h3 {
 .app-stage.is-home {
   display: block;
   height: auto;
-  min-height: 100dvh;
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .phone-shell {
@@ -152,10 +154,10 @@ h1, h2, h3 {
   width: 100%;
   max-width: none;
   height: auto;
-  min-height: 100dvh;
+  min-height: 100svh;
   background: var(--cream);
-  overflow: visible;
   overflow-x: clip;
+  overflow-y: visible;
 }
 
 @media (min-width: 481px) {
@@ -199,10 +201,11 @@ h1, h2, h3 {
    ========================================================================== */
 .v4-shell {
   width: 100%;
-  min-height: 100dvh;
+  min-height: 100svh;
   background-color: var(--cream);
   position: relative;
   overflow-x: clip;
+  overflow-y: visible;
 }
 
 .v4-shell button:focus-visible,
@@ -211,7 +214,7 @@ h1, h2, h3 {
   outline-offset: 2px;
 }
 
-/* Sticky Header */
+/* Sticky Header (permanent ::before backdrop-filter layer to eliminate 1-frame stutter) */
 .site-header {
   position: sticky;
   top: 0;
@@ -222,24 +225,54 @@ h1, h2, h3 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background-color: transparent;
+  isolation: isolate;
   border-bottom: 1px solid transparent;
   white-space: nowrap;
-  transition: background-color 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
+  transition: border-color 0.24s ease;
 }
 
-.site-header.is-frosted {
-  background-color: rgba(246, 244, 236, 0.92);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+.site-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: rgba(246, 244, 236, 0.54);
+  -webkit-backdrop-filter: blur(11px) saturate(170%);
+  backdrop-filter: blur(11px) saturate(170%);
+  opacity: 0;
+  transition: opacity 0.24s ease, background-color 0.24s ease;
+}
+
+.site-header.is-frosted::before {
+  opacity: 1;
+}
+
+.site-header.is-dense {
   border-bottom-color: #E6E3D8;
 }
 
+.site-header.is-dense::before {
+  opacity: 1;
+  background-color: rgba(246, 244, 236, 0.88);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
 .site-header.is-on-dark {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.site-header.is-on-dark::before {
+  opacity: 1;
   background-color: rgba(20, 20, 22, 0.90);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
-  border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
 .brand-mark {
@@ -433,14 +466,16 @@ h1, h2, h3 {
 
 /* BEAT 1 — HERO */
 .beat-hero {
-  min-height: calc(100dvh - var(--header-h));
+  min-height: calc(100svh - var(--header-h));
   background-color: var(--cream);
   padding: 8px 24px max(18px, env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   text-align: center;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .hero-center {
@@ -449,18 +484,22 @@ h1, h2, h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding: clamp(56px, 11dvh, 96px) 0 clamp(18px, 3dvh, 28px);
+  justify-content: center;
+  padding: clamp(16px, 3.5svh, 36px) 0 14px;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .tray-stage {
   position: relative;
   width: 100%;
-  height: clamp(148px, 21dvh, 186px);
-  margin-bottom: clamp(18px, 3dvh, 26px);
+  height: clamp(150px, 23svh, 198px);
+  margin-bottom: clamp(18px, 3.2svh, 28px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .tray-halo {
@@ -516,7 +555,7 @@ h1, h2, h3 {
 
 .hero-cta-wrap {
   width: 100%;
-  margin-top: clamp(20px, 3dvh, 26px);
+  margin-top: clamp(20px, 3.2svh, 28px);
 }
 
 .hero-micro {
