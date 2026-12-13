@@ -87,6 +87,7 @@ export function HomeView({
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const [scrollCueHidden, setScrollCueHidden] = useState(false);
@@ -95,7 +96,8 @@ export function HomeView({
   const prevDeltasRef = useRef([]);
 
   const [isUnified, setIsUnified] = useState(reducedMotion);
-  const userToggledStoryRef = useRef(false);
+  const [storyVisible, setStoryVisible] = useState(false);
+  const [storyCycleKey, setStoryCycleKey] = useState(0);
 
   const [sampleTab, setSampleTab] = useState("page");
   const [timingOpen, setTimingOpen] = useState(false);
@@ -109,7 +111,7 @@ export function HomeView({
   const driftRefs = useRef([]);
   const copyTimerRef = useRef(null);
 
-  // Sticky header & story auto-unify IntersectionObservers
+  // Sticky header & Beat 3 visibility IntersectionObservers
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return undefined;
     const observers = [];
@@ -140,11 +142,9 @@ export function HomeView({
     if (storyRef.current && !reducedMotion) {
       const obs = new IntersectionObserver(
         (entries) => {
-          if (!userToggledStoryRef.current && entries[0].isIntersecting) {
-            setIsUnified(true);
-          }
+          setStoryVisible(entries[0].isIntersecting);
         },
-        { threshold: 0.45 }
+        { threshold: 0.25 }
       );
       obs.observe(storyRef.current);
       observers.push(obs);
@@ -153,12 +153,13 @@ export function HomeView({
     return () => observers.forEach((o) => o.disconnect());
   }, [reducedMotion]);
 
-  // GPU scroll-linked drift for the 7 tray SVG pieces
+  // GPU scroll-linked drift for the 7 tray SVG pieces + immediate header blur on scroll
   useEffect(() => {
     let rafPending = false;
     const updateHeroScroll = () => {
       rafPending = false;
       const y = window.scrollY || window.pageYOffset || 0;
+      setScrolled(y > 4);
       setScrollCueHidden(y > 24);
       if (reducedMotion || !heroRef.current) return;
 
@@ -196,6 +197,15 @@ export function HomeView({
     return () => window.clearInterval(id);
   }, [reducedMotion]);
 
+  // Beat 3 slow GIF-like loop switching between "3 clinics" and "1 body" while visible
+  useEffect(() => {
+    if (reducedMotion || !storyVisible) return undefined;
+    const id = window.setInterval(() => {
+      setIsUnified((prev) => !prev);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [reducedMotion, storyVisible, storyCycleKey]);
+
   useEffect(() => {
     return () => window.clearTimeout(copyTimerRef.current);
   }, []);
@@ -205,8 +215,8 @@ export function HomeView({
   }
 
   function handleStoryMode(mode) {
-    userToggledStoryRef.current = true;
     setIsUnified(mode === "unified");
+    setStoryCycleKey((k) => k + 1);
   }
 
   function scrollToId(e, id) {
@@ -224,9 +234,9 @@ export function HomeView({
   return (
     <div className="v4-shell">
       <header
-        className={`site-header ${pastHero ? "is-frosted" : ""} ${
-          pastHero && !footerVisible ? "show-cta" : ""
-        }`}
+        className={`site-header ${scrolled || pastHero ? "is-frosted" : ""} ${
+          pastHero ? "show-nav" : ""
+        } ${pastHero && !footerVisible ? "show-cta" : ""}`}
       >
         <a
           href="#hero"
@@ -565,7 +575,7 @@ export function HomeView({
         {/* BEAT 4 — THE PRODUCT REVEAL */}
         <section className="beat-product" id="sample-report" aria-label="Sample lumi report">
           <h2 className="product-title">
-            Scattered parchis.<br />One calm page.
+            All your parchis.<br />In one calm report.
           </h2>
 
           <p className="steps-row">
@@ -656,7 +666,7 @@ export function HomeView({
                     className="pill-bordered"
                     onClick={() => onLoadSample(SAMPLES[0])}
                   >
-                    Try a live sample ({SAMPLES[0].patient.label})
+                    Try a live sample
                   </button>
                 </div>
 
@@ -706,7 +716,7 @@ export function HomeView({
 
         {/* BEAT 5 — THE QUIET CLOSE */}
         <section className="beat-close" id="trust-close" aria-label="Evidence, privacy, and get started">
-          <p className="close-eyebrow">Doctor-built &middot; India</p>
+          <p className="close-eyebrow">Built by a doctor &middot; Made for India</p>
           <h2 className="close-title">
             {APP_NAME} shows.<br />Your doctor decides.
           </h2>
@@ -787,7 +797,18 @@ export function HomeView({
           Information tool only. Never start, stop, or change a medicine without your doctor.
         </p>
         <p className="footer-credit">
-          {APP_NAME} &middot; Built by Dr. Shubham Kumar (MBBS)
+          {APP_NAME}, product of{" "}
+          <a
+            href="https://www.instagram.com/thelongcoat_india/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-link"
+          >
+            the long coat company
+          </a>
+        </p>
+        <p className="footer-credit" style={{ marginTop: 3 }}>
+          by Dr. Shubham Kumar
         </p>
       </footer>
     </div>
