@@ -398,36 +398,37 @@ export function HomeView({
               </svg>
             </div>
 
-            <h1 className="hero-title">
-              So many prescriptions.<br />No cross-check.
-            </h1>
-            <p className="hero-sub">
-              Every medicine in one calm report your doctor can scan in a minute.
-            </p>
+            <div className="hero-copy">
+              <h1 className="hero-title">
+                So many prescriptions.<br />No cross-check.
+              </h1>
+              <p className="hero-sub">
+                Every medicine in one calm report your doctor can scan in a minute.
+              </p>
 
-            <div className="hero-cta-wrap">
-              <button
-                type="button"
-                className="pill-primary"
-                ref={heroCtaRef}
-                onClick={onStartNewCheck}
-              >
-                Start your {APP_NAME} report
-              </button>
-
-              {latestProfile && (
+              <div className="hero-cta-wrap">
                 <button
                   type="button"
-                  className="pill-bordered"
-                  style={{ marginTop: 10 }}
-                  onClick={() => onOpenProfile(latestProfile)}
+                  className="pill-primary"
+                  ref={heroCtaRef}
+                  onClick={onStartNewCheck}
                 >
-                  Open {latestProfile.name}&apos;s cabinet ({latestProfile.medCount})
+                  Start your {APP_NAME} report
                 </button>
-              )}
-            </div>
 
-            <p className="hero-micro">~2 mins &middot; No sign-up &middot; Not medical advice</p>
+                {latestProfile && (
+                  <button
+                    type="button"
+                    className="pill-bordered"
+                    onClick={() => onOpenProfile(latestProfile)}
+                  >
+                    Open {latestProfile.name}&apos;s cabinet ({latestProfile.medCount})
+                  </button>
+                )}
+              </div>
+
+              <p className="hero-micro">~2 mins &middot; No sign-up &middot; Not medical advice</p>
+            </div>
           </div>
 
           <a
@@ -444,99 +445,106 @@ export function HomeView({
 
         {/* BEAT 2 — THE REALITY */}
         <section className="beat-reality" id="reality" aria-label="The reality of multiple clinics">
-          <p className="reality-copy">Across</p>
+          <div className="beat-container reality-grid">
+            <div className="reality-copy-col">
+              <p className="reality-copy">Across</p>
 
-          <div
-            className="condition-drum"
-            role="group"
-            aria-label="Common chronic conditions — tap to cycle"
-            onClick={cycleDrum}
-          >
-            {CONDITIONS_DRUM.map((label, i) => {
-              const delta = getDrumDelta(i, drumIndex, CONDITIONS_DRUM.length);
-              const prevDelta = prevDeltasRef.current[i];
-              const wrapped = typeof prevDelta === "number" && Math.abs(delta - prevDelta) > 1;
-              prevDeltasRef.current[i] = delta;
+              <div
+                className="condition-drum"
+                role="group"
+                aria-label="Common chronic conditions — tap to cycle"
+                onClick={cycleDrum}
+              >
+                {CONDITIONS_DRUM.map((label, i) => {
+                  const delta = getDrumDelta(i, drumIndex, CONDITIONS_DRUM.length);
+                  const prevDelta = prevDeltasRef.current[i];
+                  const wrapped = typeof prevDelta === "number" && Math.abs(delta - prevDelta) > 1;
+                  prevDeltasRef.current[i] = delta;
 
-              const isActive = delta === 0;
-              const isAdj = Math.abs(delta) === 1;
-              const scale = isActive ? 1 : 0.8065;
-              const opacity = isActive ? 1 : isAdj ? 1 : 0;
+                  const isActive = delta === 0;
+                  const isAdj = Math.abs(delta) === 1;
+                  const scale = isActive ? 1 : 0.8065;
+                  const opacity = isActive ? 1 : isAdj ? 1 : 0;
 
-              return (
-                <span
-                  key={label}
-                  className={`drum-item ${isActive ? "is-active" : "is-inactive"} ${wrapped ? "no-anim" : ""}`}
-                  aria-hidden={isActive ? undefined : "true"}
-                  style={{
-                    transform: `translate3d(0, calc(-50% + ${delta * DRUM_ROW_H}px), 0) scale(${scale})`,
-                    opacity,
-                    fontWeight: isActive ? 800 : 600,
-                    visibility: Math.abs(delta) <= 2 ? "visible" : "hidden",
-                  }}
-                >
-                  {label}
-                </span>
-              );
-            })}
+                  return (
+                    <span
+                      key={label}
+                      className={`drum-item ${isActive ? "is-active" : "is-inactive"} ${wrapped ? "no-anim" : ""}`}
+                      aria-hidden={isActive ? undefined : "true"}
+                      style={{
+                        "--drum-delta": delta,
+                        transform: `translate3d(0, calc(-50% + var(--drum-delta, 0) * var(--drum-row-h, ${DRUM_ROW_H}px)), 0) scale(${scale})`,
+                        opacity,
+                        fontWeight: isActive ? 800 : 600,
+                        visibility: Math.abs(delta) <= 2 ? "visible" : "hidden",
+                      }}
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="drum-static">Across Diabetes, High BP, Thyroid &amp; more</p>
+
+              <p className="reality-copy">&amp; more, most families juggle multiple OPDs.</p>
+            </div>
+
+            <div className="reality-slips-col">
+              <div
+                className={`slip-stack ${slipsVisible ? "is-revealed" : ""}`}
+                ref={slipStackRef}
+                aria-label="Three separate specialist prescription slips"
+              >
+                <div className="rx-slip is-left">
+                  <div className="slip-meta">
+                    <span className="slip-clinic">Heart</span>
+                    <span className="slip-lines" aria-hidden="true">
+                      <span className="slip-line" style={{ width: 92 }} />
+                      <span className="slip-line" style={{ width: 60 }} />
+                    </span>
+                  </div>
+                  <div className="slip-dots" aria-label="3 medicines">
+                    <span className="rx-dot slate" />
+                    <span className="rx-dot slate-lt" />
+                    <span className="rx-dot rose" />
+                    <span className="slip-count">3</span>
+                  </div>
+                </div>
+
+                <div className="rx-slip is-right">
+                  <div className="slip-meta">
+                    <span className="slip-clinic">Diabetes</span>
+                    <span className="slip-lines" aria-hidden="true">
+                      <span className="slip-line" style={{ width: 84 }} />
+                      <span className="slip-line" style={{ width: 52 }} />
+                    </span>
+                  </div>
+                  <div className="slip-dots" aria-label="2 medicines">
+                    <span className="rx-dot slate" />
+                    <span className="rx-dot amber" />
+                    <span className="slip-count">2</span>
+                  </div>
+                </div>
+
+                <div className="rx-slip is-left">
+                  <div className="slip-meta">
+                    <span className="slip-clinic">Ortho</span>
+                    <span className="slip-lines" aria-hidden="true">
+                      <span className="slip-line" style={{ width: 78 }} />
+                      <span className="slip-line" style={{ width: 48 }} />
+                    </span>
+                  </div>
+                  <div className="slip-dots" aria-label="2 medicines">
+                    <span className="rx-dot slate-lt" />
+                    <span className="rx-dot amber" />
+                    <span className="slip-count">2</span>
+                  </div>
+                </div>
+              </div>
+
+              <p className="slip-caption">Three clinics. Three separate slips.</p>
+            </div>
           </div>
-          <p className="drum-static">Across Diabetes, High BP, Thyroid &amp; more</p>
-
-          <p className="reality-copy">&amp; more, most families juggle multiple OPDs.</p>
-
-          <div
-            className={`slip-stack ${slipsVisible ? "is-revealed" : ""}`}
-            ref={slipStackRef}
-            aria-label="Three separate specialist prescription slips"
-          >
-            <div className="rx-slip is-left">
-              <div className="slip-meta">
-                <span className="slip-clinic">Heart</span>
-                <span className="slip-lines" aria-hidden="true">
-                  <span className="slip-line" style={{ width: 92 }} />
-                  <span className="slip-line" style={{ width: 60 }} />
-                </span>
-              </div>
-              <div className="slip-dots" aria-label="3 medicines">
-                <span className="rx-dot slate" />
-                <span className="rx-dot slate-lt" />
-                <span className="rx-dot rose" />
-                <span className="slip-count">3</span>
-              </div>
-            </div>
-
-            <div className="rx-slip is-right">
-              <div className="slip-meta">
-                <span className="slip-clinic">Diabetes</span>
-                <span className="slip-lines" aria-hidden="true">
-                  <span className="slip-line" style={{ width: 84 }} />
-                  <span className="slip-line" style={{ width: 52 }} />
-                </span>
-              </div>
-              <div className="slip-dots" aria-label="2 medicines">
-                <span className="rx-dot slate" />
-                <span className="rx-dot amber" />
-                <span className="slip-count">2</span>
-              </div>
-            </div>
-
-            <div className="rx-slip is-left">
-              <div className="slip-meta">
-                <span className="slip-clinic">Ortho</span>
-                <span className="slip-lines" aria-hidden="true">
-                  <span className="slip-line" style={{ width: 78 }} />
-                  <span className="slip-line" style={{ width: 48 }} />
-                </span>
-              </div>
-              <div className="slip-dots" aria-label="2 medicines">
-                <span className="rx-dot slate-lt" />
-                <span className="rx-dot amber" />
-                <span className="slip-count">2</span>
-              </div>
-            </div>
-          </div>
-
-          <p className="slip-caption">Three clinics. Three separate slips.</p>
         </section>
 
         {/* BEAT 3 — VISUAL STORYTELLING: THE BLIND SPOT -> ONE PICTURE */}
@@ -545,83 +553,96 @@ export function HomeView({
           id="storySection"
           aria-label="From separate clinics to one picture"
         >
-          <div className="story-eyebrow-wrap" aria-live="polite">
-            <span className="story-eyebrow eyebrow-split">The blind spot</span>
-            <span className="story-eyebrow eyebrow-one">One picture</span>
+          <div className="beat-container story-grid">
+            <div className="story-header">
+              <div className="story-eyebrow-wrap" aria-live="polite">
+                <span className="story-eyebrow eyebrow-split">The blind spot</span>
+                <span className="story-eyebrow eyebrow-one">One picture</span>
+              </div>
+
+              <h2 className="story-title">
+                Your body works as one.<br />
+                <span className="story-title-muted">Separate clinics don&rsquo;t see it all.</span>
+              </h2>
+            </div>
+
+            <div className="story-visual">
+              <div className="story-stage-frame">
+                <div className="story-stage" ref={storyStageRef} aria-hidden="true">
+                  <div className="story-halo" />
+
+                  <div className="clinic-zone zone-heart"><span className="clinic-zone-label">Heart</span></div>
+                  <div className="clinic-zone zone-diabetes"><span className="clinic-zone-label">Diabetes</span></div>
+                  <div className="clinic-zone zone-ortho"><span className="clinic-zone-label">Ortho</span></div>
+
+                  <div className="unified-ring"><span className="unified-ring-label">1 body</span></div>
+
+                  <svg className="story-arcs" viewBox="0 0 320 256">
+                    <path className="arc-amber" d="M 122 164 Q 152 138 178 172" />
+                    <path className="arc-slate" d="M 206 94 Q 184 118 210 144" />
+                  </svg>
+
+                  <span className="stage-dot slate" style={{ "--sx": "140px", "--sy": "50px", "--ux": "120px", "--uy": "84px" }} />
+                  <span className="stage-dot slate-lt" style={{ "--sx": "160px", "--sy": "43px", "--ux": "164px", "--uy": "68px" }} />
+                  <span className="stage-dot rose" style={{ "--sx": "180px", "--sy": "50px", "--ux": "206px", "--uy": "94px" }} />
+                  <span className="stage-dot slate" style={{ "--sx": "61px", "--sy": "179px", "--ux": "106px", "--uy": "124px" }} />
+                  <span className="stage-dot amber" style={{ "--sx": "89px", "--sy": "179px", "--ux": "122px", "--uy": "164px" }} />
+                  <span className="stage-dot slate-lt" style={{ "--sx": "231px", "--sy": "179px", "--ux": "210px", "--uy": "144px" }} />
+                  <span className="stage-dot amber" style={{ "--sx": "259px", "--sy": "179px", "--ux": "178px", "--uy": "172px" }} />
+
+                  <span className="arc-tag tag-amber">same salt</span>
+                  <span className="arc-tag tag-slate">ask doctor</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="story-controls">
+              <div className="seg-pill story-toggle" role="tablist" aria-label="Diagram view">
+                <button
+                  type="button"
+                  className={`seg-pill-btn ${!isUnified ? "is-active" : ""}`}
+                  role="tab"
+                  aria-selected={!isUnified}
+                  onClick={() => handleStoryMode("split")}
+                >
+                  3 clinics
+                </button>
+                <button
+                  type="button"
+                  className={`seg-pill-btn ${isUnified ? "is-active" : ""}`}
+                  role="tab"
+                  aria-selected={isUnified}
+                  onClick={() => handleStoryMode("unified")}
+                >
+                  1 body
+                </button>
+              </div>
+
+              <p className="story-caption">
+                Every prescription makes sense alone. Seeing them together catches the gaps.
+              </p>
+            </div>
           </div>
-
-          <h2 className="story-title">
-            Your body works as one.<br />
-            <span className="story-title-muted">Separate clinics don&rsquo;t see it all.</span>
-          </h2>
-
-          <div className="story-stage" ref={storyStageRef} aria-hidden="true">
-            <div className="story-halo" />
-
-            <div className="clinic-zone zone-heart"><span className="clinic-zone-label">Heart</span></div>
-            <div className="clinic-zone zone-diabetes"><span className="clinic-zone-label">Diabetes</span></div>
-            <div className="clinic-zone zone-ortho"><span className="clinic-zone-label">Ortho</span></div>
-
-            <div className="unified-ring"><span className="unified-ring-label">1 body</span></div>
-
-            <svg className="story-arcs" viewBox="0 0 320 256">
-              <path className="arc-amber" d="M 122 164 Q 152 138 178 172" />
-              <path className="arc-slate" d="M 206 94 Q 184 118 210 144" />
-            </svg>
-
-            <span className="stage-dot slate" style={{ "--sx": "140px", "--sy": "50px", "--ux": "120px", "--uy": "84px" }} />
-            <span className="stage-dot slate-lt" style={{ "--sx": "160px", "--sy": "43px", "--ux": "164px", "--uy": "68px" }} />
-            <span className="stage-dot rose" style={{ "--sx": "180px", "--sy": "50px", "--ux": "206px", "--uy": "94px" }} />
-            <span className="stage-dot slate" style={{ "--sx": "61px", "--sy": "179px", "--ux": "106px", "--uy": "124px" }} />
-            <span className="stage-dot amber" style={{ "--sx": "89px", "--sy": "179px", "--ux": "122px", "--uy": "164px" }} />
-            <span className="stage-dot slate-lt" style={{ "--sx": "231px", "--sy": "179px", "--ux": "210px", "--uy": "144px" }} />
-            <span className="stage-dot amber" style={{ "--sx": "259px", "--sy": "179px", "--ux": "178px", "--uy": "172px" }} />
-
-            <span className="arc-tag tag-amber">same salt</span>
-            <span className="arc-tag tag-slate">ask doctor</span>
-          </div>
-
-          <div className="seg-pill story-toggle" role="tablist" aria-label="Diagram view">
-            <button
-              type="button"
-              className={`seg-pill-btn ${!isUnified ? "is-active" : ""}`}
-              role="tab"
-              aria-selected={!isUnified}
-              onClick={() => handleStoryMode("split")}
-            >
-              3 clinics
-            </button>
-            <button
-              type="button"
-              className={`seg-pill-btn ${isUnified ? "is-active" : ""}`}
-              role="tab"
-              aria-selected={isUnified}
-              onClick={() => handleStoryMode("unified")}
-            >
-              1 body
-            </button>
-          </div>
-
-          <p className="story-caption">
-            Every prescription makes sense alone. Seeing them together catches the gaps.
-          </p>
         </section>
 
         {/* BEAT 4 — THE PRODUCT REVEAL */}
         <section className="beat-product" id="sample-report" aria-label="Sample lumi report">
-          <h2 className="product-title">
-            All your parchis.<br />In one calm report.
-          </h2>
+          <div className="beat-container product-grid">
+            <div className="product-header">
+              <h2 className="product-title">
+                All your parchis.<br />In one calm report.
+              </h2>
 
-          <p className="steps-row">
-            <span><strong>1.</strong> Add</span>
-            <span className="step-arrow" aria-hidden="true">&rarr;</span>
-            <span><strong>2.</strong> Review</span>
-            <span className="step-arrow" aria-hidden="true">&rarr;</span>
-            <span><strong>3.</strong> Show doctor</span>
-          </p>
+              <p className="steps-row">
+                <span><strong>1.</strong> Add</span>
+                <span className="step-arrow" aria-hidden="true">&rarr;</span>
+                <span><strong>2.</strong> Review</span>
+                <span className="step-arrow" aria-hidden="true">&rarr;</span>
+                <span><strong>3.</strong> Show doctor</span>
+              </p>
+            </div>
 
-          <article className="sample-card" aria-label="Illustrative sample lumi report">
+            <article className="sample-card" aria-label="Illustrative sample lumi report">
             <div className="sample-top">
               <div className="sample-brand">
                 <LogoMark size={22} />
@@ -747,6 +768,7 @@ export function HomeView({
               </div>
             )}
           </article>
+          </div>
         </section>
 
         {/* BEAT 5 — THE QUIET CLOSE */}
@@ -756,6 +778,7 @@ export function HomeView({
           ref={closeSectionRef}
           aria-label="Evidence, privacy, and get started"
         >
+          <div className="close-inner">
           <p className="close-eyebrow">Built by a doctor &middot; Made for India</p>
           <h2 className="close-title">
             {APP_NAME} shows.<br />Your doctor decides.
@@ -829,27 +852,30 @@ export function HomeView({
           >
             Start your {APP_NAME} report
           </button>
+          </div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <p className="footer-note">
-          Information tool only. Never start, stop, or change a medicine without your doctor.
-        </p>
-        <p className="footer-credit">
-          {APP_NAME}, product of{" "}
-          <a
-            href="https://www.instagram.com/thelongcoat_india/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="footer-link"
-          >
-            the long coat company
-          </a>
-        </p>
-        <p className="footer-credit" style={{ marginTop: 3 }}>
-          by Dr. Shubham Kumar (MBBS)
-        </p>
+        <div className="footer-inner">
+          <p className="footer-note">
+            Information tool only. Never start, stop, or change a medicine without your doctor.
+          </p>
+          <p className="footer-credit">
+            {APP_NAME}, product of{" "}
+            <a
+              href="https://www.instagram.com/thelongcoat_india/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-link"
+            >
+              the long coat company
+            </a>
+          </p>
+          <p className="footer-credit" style={{ marginTop: 3 }}>
+            by Dr. Shubham Kumar (MBBS)
+          </p>
+        </div>
       </footer>
     </div>
   );
