@@ -14,13 +14,13 @@ const CONDITIONS_DRUM = [
 const DRUM_ROW_H = 46;
 
 const DRIFT_SPECS = [
-  { dx: -24, dy: -22, rot: -11 },
-  { dx: -10, dy: -28, rot: -6 },
-  { dx: 5, dy: -29, rot: 4 },
-  { dx: 24, dy: -20, rot: 11 },
-  { dx: 15, dy: -14, rot: 8 },
-  { dx: -18, dy: -27, rot: -16 },
-  { dx: 19, dy: -26, rot: 14 },
+  { dx: -38, dy: -46, rot: -18 },
+  { dx: -16, dy: -56, rot: -12 },
+  { dx: 6, dy: -62, rot: 8 },
+  { dx: 40, dy: -44, rot: 18 },
+  { dx: 26, dy: -34, rot: 14 },
+  { dx: -30, dy: -58, rot: -24 },
+  { dx: 34, dy: -52, rot: 22 },
 ];
 
 const SAMPLE_WA_MARKDOWN = [
@@ -203,15 +203,16 @@ export function HomeView({
 
       if (reducedMotion || !heroRef.current) return;
 
-      const range = Math.max(heroRef.current.offsetHeight * 0.65, 1);
+      const range = Math.max(heroRef.current.offsetHeight * 0.42, 1);
       const t = Math.min(Math.max(y / range, 0), 1);
+      const eased = 1 - Math.pow(1 - t, 1.5);
 
       driftRefs.current.forEach((el, idx) => {
         if (!el) return;
         const spec = DRIFT_SPECS[idx];
-        const dx = Math.max(-28, Math.min(28, spec.dx * t));
-        const dy = Math.max(-30, Math.min(0, spec.dy * t));
-        const rot = spec.rot * t;
+        const dx = Math.max(-46, Math.min(46, spec.dx * eased));
+        const dy = Math.max(-68, Math.min(0, spec.dy * eased));
+        const rot = spec.rot * eased;
         el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
       });
     };
