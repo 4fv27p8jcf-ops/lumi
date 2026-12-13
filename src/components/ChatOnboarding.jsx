@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { APP_NAME, APP_TAGLINE, PROTOTYPE_NOTICE } from "../config/brand.js";
 import { searchDrugs } from "../lib/api.js";
 import {
@@ -64,6 +65,7 @@ export function ChatOnboarding({
 
   const scrollRef = useRef(null);
   const nameInputRef = useRef(null);
+  const ageInputRef = useRef(null);
   const seqRef = useRef(0);
 
   useEffect(() => {
@@ -237,6 +239,29 @@ export function ChatOnboarding({
     }
   }
 
+  function startNameInput() {
+    flushSync(() => {
+      setStep(1);
+      setAboutStage(0);
+    });
+    nameInputRef.current?.focus({ preventScroll: true });
+  }
+
+  function advanceFromName(e) {
+    if (e) e.preventDefault();
+    flushSync(() => {
+      setAboutStage(1);
+    });
+    ageInputRef.current?.focus({ preventScroll: true });
+  }
+
+  function advanceFromAge(e) {
+    if (e) e.preventDefault();
+    if (ageInvalid) return;
+    ageInputRef.current?.blur();
+    setAboutStage(2);
+  }
+
   return (
     <>
       <header className="hd">
@@ -296,10 +321,7 @@ export function ChatOnboarding({
                 <button
                   type="button"
                   className="chip confirm"
-                  onClick={() => {
-                    setStep(1);
-                    setAboutStage(0);
-                  }}
+                  onClick={startNameInput}
                 >
                   Let&apos;s start
                 </button>
@@ -877,26 +899,25 @@ export function ChatOnboarding({
       {/* Bottom Dock for Name / Age / Finish */}
       {step === 1 && aboutStage === 0 && (
         <div className="dock">
-          <div style={{ display: "flex", gap: 8 }}>
+          <form onSubmit={advanceFromName} style={{ display: "flex", gap: 8 }}>
             <input
               ref={nameInputRef}
               className="input-pill"
               type="text"
+              enterKeyHint="next"
+              autoComplete="given-name"
               placeholder="First name"
               value={patient.label}
               onChange={(e) => setPatient((p) => ({ ...p, label: e.target.value }))}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setAboutStage(1);
-              }}
             />
             <button
-              type="button"
+              type="submit"
               className="btn-primary dock-next-btn"
-              onClick={() => setAboutStage(1)}
+              onMouseDown={(e) => e.preventDefault()}
             >
               Next
             </button>
-          </div>
+          </form>
         </div>
       )}
 
@@ -907,29 +928,27 @@ export function ChatOnboarding({
               Enter an age between 0 and 120.
             </div>
           )}
-          <div style={{ display: "flex", gap: 8 }}>
+          <form onSubmit={advanceFromAge} style={{ display: "flex", gap: 8 }}>
             <input
+              ref={ageInputRef}
               className="input-pill"
               type="number"
               min={0}
               max={120}
               inputMode="numeric"
+              enterKeyHint="done"
               placeholder="Age (e.g. 64)"
               value={patient.age}
               onChange={(e) => setPatient((p) => ({ ...p, age: e.target.value }))}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !ageInvalid) setAboutStage(2);
-              }}
             />
             <button
-              type="button"
+              type="submit"
               className="btn-primary dock-next-btn"
               disabled={ageInvalid}
-              onClick={() => setAboutStage(2)}
             >
               Next
             </button>
-          </div>
+          </form>
         </div>
       )}
 
