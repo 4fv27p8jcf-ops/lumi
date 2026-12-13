@@ -372,6 +372,12 @@ export function App() {
     }
   }
 
+  function handleOpenProfiles() {
+    setMode("cabinet");
+    setTab("profiles");
+    triggerDockPulse();
+  }
+
   function handleLoadProfile(p) {
     const snap = p.snapshot || {};
     setPatient(snap.patient || emptyPatient());
@@ -582,7 +588,7 @@ export function App() {
           <HomeView
             profiles={profiles}
             onStartNewCheck={() => handleStartNewChat({ focus: true })}
-            onOpenProfile={handleLoadProfile}
+            onOpenProfiles={handleOpenProfiles}
             onLoadSample={handleLoadSample}
             desktopFloating={true}
           />
@@ -604,7 +610,7 @@ export function App() {
           <HomeView
             profiles={profiles}
             onStartNewCheck={() => handleStartNewChat()}
-            onOpenProfile={handleLoadProfile}
+            onOpenProfiles={handleOpenProfiles}
             onLoadSample={handleLoadSample}
           />
         ) : mode === "chat" ? (

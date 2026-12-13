@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { APP_NAME } from "../config/brand.js";
 import { SAMPLES } from "../lib/rules.js";
+import { UsersIcon } from "./Icons.jsx";
 import { LogoMark } from "./LogoMark.jsx";
 
 const CONDITIONS_DRUM = [
@@ -76,7 +77,9 @@ async function copyTextSafe(text) {
 }
 
 export function HomeView({
+  profiles = [],
   onStartNewCheck,
+  onOpenProfiles,
   onLoadSample,
   desktopFloating = false,
 }) {
@@ -282,7 +285,17 @@ export function HomeView({
         </a>
 
         <nav className="header-actions" aria-label="Primary actions">
-          {desktopFloating ? (
+          {profiles.length > 0 ? (
+            <button
+              type="button"
+              className="nav-sample nav-sample-btn nav-profile-btn"
+              onClick={onOpenProfiles}
+              aria-label={`Open saved profiles (${profiles.length})`}
+            >
+              <UsersIcon size={15} />
+              <span>Profiles</span>
+            </button>
+          ) : desktopFloating ? (
             <button
               type="button"
               className="nav-sample nav-sample-btn"
