@@ -25,55 +25,61 @@ function emptyPatient() {
 
 export function App() {
   const [profiles, setProfiles] = useState(() => loadProfiles());
+  const [isDesktopSplit, setIsDesktopSplit] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(min-width: 1024px)").matches
+  );
   const [mode, setMode] = useState("home"); // "home" | "chat" | "cabinet"
   const [tab, setTab] = useState("cabinet"); // "cabinet" | "report" | "profiles"
 
-  const [patient, setPatient] = useState(() => {
-    const existing = loadProfiles();
-    return existing[0]?.snapshot?.patient || emptyPatient();
-  });
-  const [meds, setMeds] = useState(() => {
-    const existing = loadProfiles();
-    return existing[0]?.snapshot?.meds || [];
-  });
-  const [diet, setDiet] = useState(() => {
-    const existing = loadProfiles();
-    return existing[0]?.snapshot?.diet || {};
-  });
-  const [symptomsOn, setSymptomsOn] = useState(() => {
-    const existing = loadProfiles();
-    return existing[0]?.snapshot?.symptomsOn ?? null;
-  });
-  const [symptoms, setSymptoms] = useState(() => {
-    const existing = loadProfiles();
-    return existing[0]?.snapshot?.symptoms || [];
-  });
+  const [patient, setPatient] = useState(() => emptyPatient());
+  const [meds, setMeds] = useState([]);
+  const [diet, setDiet] = useState({});
+  const [symptomsOn, setSymptomsOn] = useState(null);
+  const [symptoms, setSymptoms] = useState([]);
 
   const [results, setResults] = useState(null);
   const [loadingCheck, setLoadingCheck] = useState(false);
   const [resolvingSample, setResolvingSample] = useState(false);
   const [waking, setWaking] = useState(false);
   const [backendFailed, setBackendFailed] = useState(false);
+  const [chatResetSignal, setChatResetSignal] = useState(0);
+  const [chatFocusSignal, setChatFocusSignal] = useState(0);
+  const [dockPulse, setDockPulse] = useState(false);
 
   const nextIdRef = useRef(100);
   const checkSeqRef = useRef(0);
   const lastBackendRef = useRef({ key: "", res: null, failed: false });
+  const pulseTimerRef = useRef(null);
 
   useEffect(() => {
     warmBackend();
+    return () => clearTimeout(pulseTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = (e) => setIsDesktopSplit(e.matches);
+    setIsDesktopSplit(mq.matches);
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   function nextId() {
     return nextIdRef.current++;
   }
 
-  // Keep mobile shell pinned to iOS Safari visualViewport in app modes; allow natural window scroll on Home
+  // Keep mobile shell pinned to iOS Safari visualViewport in fullscreen app modes; allow natural window scroll on Home / Desktop split
   useEffect(() => {
     const root = document.documentElement;
-    if (mode === "home") {
+    if (isDesktopSplit || mode === "home") {
       root.style.removeProperty("--app-vh");
       root.style.removeProperty("--app-top");
-      window.scrollTo(0, 0);
+      if (!isDesktopSplit) {
+        window.scrollTo(0, 0);
+      }
       return undefined;
     }
     const syncViewport = () => {
@@ -117,7 +123,7 @@ export function App() {
       window.removeEventListener("resize", syncViewport);
       window.removeEventListener("focusout", onFocusOut);
     };
-  }, [mode]);
+  }, [mode, isDesktopSplit]);
 
   // Run interaction checks whenever in Cabinet/Report/Profiles with matched medicines
   useEffect(() => {
@@ -334,13 +340,35 @@ export function App() {
     setTab("cabinet");
   }
 
-  function handleStartNewChat() {
+  function triggerDockPulse() {
+    if (!isDesktopSplit) return;
+    setDockPulse(true);
+    clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = setTimeout(() => setDockPulse(false), 700);
+  }
+
+  function handleStartNewChat(options = {}) {
     setPatient(emptyPatient());
     setMeds([]);
     setDiet({});
     setSymptomsOn(null);
     setSymptoms([]);
+    setResults(null);
+    setBackendFailed(false);
+    setChatResetSignal((n) => n + 1);
     setMode("chat");
+    if (options.focus) {
+      setChatFocusSignal((n) => n + 1);
+      triggerDockPulse();
+    }
+  }
+
+  function handleGoHomeOrReset() {
+    if (isDesktopSplit) {
+      handleStartNewChat({ focus: false });
+    } else {
+      setMode("home");
+    }
   }
 
   function handleLoadProfile(p) {
@@ -409,146 +437,182 @@ export function App() {
   const flagCount = results ? results.flags.length : 0;
   const isHome = mode === "home";
 
+  const chatOnboardingEl = (
+    <ChatOnboarding
+      profiles={profiles}
+      patient={patient}
+      setPatient={setPatient}
+      meds={meds}
+      onAddMatchedMed={handleAddMatchedMed}
+      onAddUnlistedMed={handleAddUnlistedMed}
+      onUpdateMed={handleUpdateMed}
+      onRemoveMed={handleRemoveMed}
+      diet={diet}
+      onToggleDiet={handleToggleDiet}
+      symptomsOn={symptomsOn}
+      onSetSymptomsOn={handleSetSymptomsOn}
+      symptoms={symptoms}
+      onAddSymptom={handleAddSymptom}
+      onUpdateSymptom={handleUpdateSymptom}
+      onLoadProfile={handleLoadProfile}
+      onLoadSample={handleLoadSample}
+      onFinishToCabinet={handleFinishChat}
+      onGoHome={handleGoHomeOrReset}
+      embedded={isDesktopSplit}
+      resetSignal={chatResetSignal}
+      focusSignal={chatFocusSignal}
+    />
+  );
+
+  const cabinetAppEl = (
+    <>
+      <header className="hd">
+        <button
+          type="button"
+          className="brand-btn"
+          onClick={handleGoHomeOrReset}
+          aria-label={isDesktopSplit ? "Start a new chat" : "Back to home page"}
+        >
+          <LogoMark size={32} />
+          <span className="brand-name">{APP_NAME}</span>
+        </button>
+
+        <div className="avatar-row">
+          <button
+            type="button"
+            className="avatar-btn"
+            onClick={() => setTab("profiles")}
+            title="Switch profile"
+            aria-label="Profiles"
+          >
+            {initialChar}
+          </button>
+          <button
+            type="button"
+            className="avatar-btn ghost"
+            onClick={() => handleStartNewChat({ focus: isDesktopSplit })}
+            title="Add new person"
+            aria-label="Add new person"
+          >
+            +
+          </button>
+        </div>
+      </header>
+
+      {tab === "cabinet" && (
+        <CabinetView
+          patient={patient}
+          setPatient={setPatient}
+          meds={meds}
+          onAddMatchedMed={handleAddMatchedMed}
+          onAddUnlistedMed={handleAddUnlistedMed}
+          onUpdateMed={handleUpdateMed}
+          onRemoveMed={handleRemoveMed}
+          onAddSymptomText={handleAddSymptomText}
+          flagCount={flagCount}
+          loadingCheck={loadingCheck || resolvingSample}
+        />
+      )}
+
+      {tab === "report" && (
+        <ReportView
+          patient={patient}
+          meds={meds}
+          diet={diet}
+          symptomsOn={symptomsOn}
+          symptoms={symptoms}
+          results={results}
+          loading={loadingCheck || resolvingSample}
+          waking={waking}
+          backendFailed={backendFailed}
+          onSaveCurrentProfile={() => saveCurrentProfile()}
+          onGoToCabinet={() => setTab("cabinet")}
+        />
+      )}
+
+      {tab === "profiles" && (
+        <ProfilesView
+          profiles={profiles}
+          activeLabel={patient.label}
+          onLoadProfile={handleLoadProfile}
+          onDeleteProfile={handleDeleteProfile}
+          onDeleteAllProfiles={handleDeleteAllProfiles}
+          onNewPersonChat={() => handleStartNewChat({ focus: isDesktopSplit })}
+          onLoadSample={handleLoadSample}
+        />
+      )}
+
+      <nav className="tabs" aria-label="Main navigation">
+        <button
+          type="button"
+          className={`tab-btn ${tab === "cabinet" ? "on" : ""}`}
+          onClick={() => setTab("cabinet")}
+        >
+          <CabinetIcon size={21} />
+          <span>Cabinet</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tab-btn ${tab === "report" ? "on" : ""}`}
+          onClick={() => setTab("report")}
+        >
+          <ReportIcon size={21} />
+          <span>Report</span>
+          {flagCount > 0 && <span className="tab-badge">{flagCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`tab-btn ${tab === "profiles" ? "on" : ""}`}
+          onClick={() => setTab("profiles")}
+        >
+          <UsersIcon size={21} />
+          <span>Profiles</span>
+        </button>
+      </nav>
+    </>
+  );
+
+  if (isDesktopSplit) {
+    return (
+      <div className="app-stage is-home is-desktop-split">
+        <div className="desktop-split-shell">
+          <div className="desktop-content-col">
+            <div className="phone-shell is-home">
+              <HomeView
+                profiles={profiles}
+                onStartNewCheck={() => handleStartNewChat({ focus: true })}
+                onOpenProfile={handleLoadProfile}
+                onLoadSample={handleLoadSample}
+              />
+            </div>
+          </div>
+
+          <aside className="desktop-mvp-rail" aria-label="Interactive lumi check">
+            <div className={`phone-shell is-docked ${dockPulse ? "is-pulsed" : ""}`}>
+              {mode === "cabinet" ? cabinetAppEl : chatOnboardingEl}
+            </div>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`app-stage ${isHome ? "is-home" : ""}`}>
       <div className={`phone-shell ${isHome ? "is-home" : ""}`}>
         {isHome ? (
           <HomeView
             profiles={profiles}
-            onStartNewCheck={handleStartNewChat}
+            onStartNewCheck={() => handleStartNewChat()}
             onOpenProfile={handleLoadProfile}
             onLoadSample={handleLoadSample}
           />
         ) : mode === "chat" ? (
-          <ChatOnboarding
-            profiles={profiles}
-            patient={patient}
-            setPatient={setPatient}
-            meds={meds}
-            onAddMatchedMed={handleAddMatchedMed}
-            onAddUnlistedMed={handleAddUnlistedMed}
-            onUpdateMed={handleUpdateMed}
-            onRemoveMed={handleRemoveMed}
-            diet={diet}
-            onToggleDiet={handleToggleDiet}
-            symptomsOn={symptomsOn}
-            onSetSymptomsOn={handleSetSymptomsOn}
-            symptoms={symptoms}
-            onAddSymptom={handleAddSymptom}
-            onUpdateSymptom={handleUpdateSymptom}
-            onLoadProfile={handleLoadProfile}
-            onLoadSample={handleLoadSample}
-            onFinishToCabinet={handleFinishChat}
-            onGoHome={() => setMode("home")}
-          />
+          chatOnboardingEl
         ) : (
-          <>
-            <header className="hd">
-              <button
-                type="button"
-                className="brand-btn"
-                onClick={() => setMode("home")}
-                aria-label="Back to home page"
-              >
-                <LogoMark size={32} />
-                <span className="brand-name">{APP_NAME}</span>
-              </button>
-
-              <div className="avatar-row">
-                <button
-                  type="button"
-                  className="avatar-btn"
-                  onClick={() => setTab("profiles")}
-                  title="Switch profile"
-                  aria-label="Profiles"
-                >
-                  {initialChar}
-                </button>
-                <button
-                  type="button"
-                  className="avatar-btn ghost"
-                  onClick={handleStartNewChat}
-                  title="Add new person"
-                  aria-label="Add new person"
-                >
-                  +
-                </button>
-              </div>
-            </header>
-
-            {tab === "cabinet" && (
-              <CabinetView
-                patient={patient}
-                setPatient={setPatient}
-                meds={meds}
-                onAddMatchedMed={handleAddMatchedMed}
-                onAddUnlistedMed={handleAddUnlistedMed}
-                onUpdateMed={handleUpdateMed}
-                onRemoveMed={handleRemoveMed}
-                onAddSymptomText={handleAddSymptomText}
-                flagCount={flagCount}
-                loadingCheck={loadingCheck || resolvingSample}
-              />
-            )}
-
-            {tab === "report" && (
-              <ReportView
-                patient={patient}
-                meds={meds}
-                diet={diet}
-                symptomsOn={symptomsOn}
-                symptoms={symptoms}
-                results={results}
-                loading={loadingCheck || resolvingSample}
-                waking={waking}
-                backendFailed={backendFailed}
-                onSaveCurrentProfile={() => saveCurrentProfile()}
-                onGoToCabinet={() => setTab("cabinet")}
-              />
-            )}
-
-            {tab === "profiles" && (
-              <ProfilesView
-                profiles={profiles}
-                activeLabel={patient.label}
-                onLoadProfile={handleLoadProfile}
-                onDeleteProfile={handleDeleteProfile}
-                onDeleteAllProfiles={handleDeleteAllProfiles}
-                onNewPersonChat={handleStartNewChat}
-                onLoadSample={handleLoadSample}
-              />
-            )}
-
-            <nav className="tabs" aria-label="Main navigation">
-              <button
-                type="button"
-                className={`tab-btn ${tab === "cabinet" ? "on" : ""}`}
-                onClick={() => setTab("cabinet")}
-              >
-                <CabinetIcon size={21} />
-                <span>Cabinet</span>
-              </button>
-
-              <button
-                type="button"
-                className={`tab-btn ${tab === "report" ? "on" : ""}`}
-                onClick={() => setTab("report")}
-              >
-                <ReportIcon size={21} />
-                <span>Report</span>
-                {flagCount > 0 && <span className="tab-badge">{flagCount}</span>}
-              </button>
-
-              <button
-                type="button"
-                className={`tab-btn ${tab === "profiles" ? "on" : ""}`}
-                onClick={() => setTab("profiles")}
-              >
-                <UsersIcon size={21} />
-                <span>Profiles</span>
-              </button>
-            </nav>
-          </>
+          cabinetAppEl
         )}
       </div>
     </div>

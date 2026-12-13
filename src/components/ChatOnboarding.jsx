@@ -45,6 +45,9 @@ export function ChatOnboarding({
   onLoadSample,
   onFinishToCabinet,
   onGoHome,
+  embedded = false,
+  resetSignal = 0,
+  focusSignal = 0,
 }) {
   const [step, setStep] = useState(1); // 0 Welcome, 1 About, 2 Conditions, 3 Medicines, 4 Food/Symptoms, 5 Ready
   const [aboutStage, setAboutStage] = useState(0); // 0 name, 1 age, 2 sex, 3 pregnant (optional)
@@ -59,7 +62,28 @@ export function ChatOnboarding({
   const [symText, setSymText] = useState("");
 
   const scrollRef = useRef(null);
+  const nameInputRef = useRef(null);
   const seqRef = useRef(0);
+
+  useEffect(() => {
+    if (resetSignal > 0) {
+      setStep(1);
+      setAboutStage(0);
+      setCondQuery("");
+      setMedEntryMode(null);
+      setMedQuery("");
+      setMedResults([]);
+      setSearchErr("");
+      setActiveMedId(null);
+      setSymText("");
+    }
+  }, [resetSignal]);
+
+  useEffect(() => {
+    if (focusSignal > 0 && nameInputRef.current) {
+      nameInputRef.current.focus();
+    }
+  }, [focusSignal]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -197,14 +221,32 @@ export function ChatOnboarding({
     trimmedCond &&
     condSuggestions.some((c) => c.label.toLowerCase() === trimmedCond.toLowerCase());
 
+  function handleHeaderBack() {
+    if (step === 1 && aboutStage > 0) {
+      setAboutStage((s) => s - 1);
+    } else if (step > 1) {
+      setStep((s) => s - 1);
+    } else if (!embedded) {
+      onGoHome();
+    }
+  }
+
   return (
     <>
       <header className="hd">
         <button
           type="button"
           className="brand-btn"
-          onClick={onGoHome}
-          aria-label="Back to home page"
+          onClick={() => {
+            if (embedded) {
+              setStep(1);
+              setAboutStage(0);
+              onGoHome();
+            } else {
+              onGoHome();
+            }
+          }}
+          aria-label={embedded ? "Reset chat" : "Back to home page"}
         >
           <LogoMark size={32} />
           <span>
@@ -213,14 +255,25 @@ export function ChatOnboarding({
           </span>
         </button>
 
-        <button
-          type="button"
-          className="chip"
-          style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
-          onClick={() => (step > 1 ? setStep((s) => s - 1) : onGoHome())}
-        >
-          Back
-        </button>
+        {embedded && step === 1 && aboutStage === 0 ? (
+          <button
+            type="button"
+            className="chip"
+            style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
+            onClick={() => onLoadSample(SAMPLES[0])}
+          >
+            Try sample
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="chip"
+            style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
+            onClick={handleHeaderBack}
+          >
+            Back
+          </button>
+        )}
       </header>
 
       <div className="pg-track" aria-hidden="true">
@@ -283,9 +336,35 @@ export function ChatOnboarding({
 
         {step === 1 && (
           <>
+            {embedded && (
+              <div className="bub bot">
+                Hi 👋 I&apos;m <b>{APP_NAME}</b>. {APP_TAGLINE}
+              </div>
+            )}
             <div className="bub bot">
               What should I call you? (A first name or nickname like <b>Mom</b> — it stays only in this browser.)
             </div>
+
+            {embedded && aboutStage === 0 && profiles.length > 0 && (
+              <div className="chat-block">
+                <div className="sm" style={{ marginBottom: 2 }}>
+                  Saved on this device:
+                </div>
+                <div className="chip-row">
+                  {profiles.slice(0, 3).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="chip"
+                      style={{ minHeight: 36, padding: "5px 12px", fontSize: 13 }}
+                      onClick={() => onLoadProfile(p)}
+                    >
+                      {p.name} ({p.medCount})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {aboutStage > 0 && patient.label.trim() && (
               <div className="bub me">{patient.label.trim()}</div>
@@ -807,6 +886,7 @@ export function ChatOnboarding({
         <div className="dock">
           <div style={{ display: "flex", gap: 8 }}>
             <input
+              ref={nameInputRef}
               className="input-pill"
               type="text"
               placeholder="First name (e.g. Mom)"
