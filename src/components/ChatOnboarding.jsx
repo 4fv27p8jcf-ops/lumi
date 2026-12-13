@@ -59,6 +59,7 @@ export function ChatOnboarding({
   const [waking, setWaking] = useState(false);
   const [searchErr, setSearchErr] = useState("");
   const [activeMedId, setActiveMedId] = useState(null);
+  const [addingMoreMed, setAddingMoreMed] = useState(false);
   const [symText, setSymText] = useState("");
 
   const scrollRef = useRef(null);
@@ -75,6 +76,7 @@ export function ChatOnboarding({
       setMedResults([]);
       setSearchErr("");
       setActiveMedId(null);
+      setAddingMoreMed(false);
       setSymText("");
     }
   }, [resetSignal]);
@@ -89,7 +91,7 @@ export function ChatOnboarding({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [step, aboutStage, meds.length, activeMedId, medEntryMode, symptomsOn]);
+  }, [step, aboutStage, meds.length, activeMedId, addingMoreMed, medEntryMode, symptomsOn]);
 
   useEffect(() => {
     const vv = window.visualViewport;
@@ -147,7 +149,9 @@ export function ChatOnboarding({
     };
   }, [medQuery]);
 
-  const activeMed = meds.find((m) => m.id === activeMedId) || meds[meds.length - 1] || null;
+  const activeMed = addingMoreMed
+    ? null
+    : meds.find((m) => m.id === activeMedId) || meds[meds.length - 1] || null;
   const displayName = (patient.label || "").trim() || "you";
   const condSuggestions = searchConditions(condQuery, 6);
   const selectedCondKeys = Object.keys(patient.conds || {}).filter((k) => patient.conds[k]);
@@ -160,6 +164,7 @@ export function ChatOnboarding({
 
   function pickMedicine(item) {
     const id = onAddMatchedMed(item);
+    setAddingMoreMed(false);
     setActiveMedId(id);
     setMedQuery("");
     setMedResults([]);
@@ -170,6 +175,7 @@ export function ChatOnboarding({
     if (!onAddUnlistedMed) return;
     const id = onAddUnlistedMed(rawName);
     if (!id) return;
+    setAddingMoreMed(false);
     setActiveMedId(id);
     setMedQuery("");
     setMedResults([]);
@@ -256,14 +262,9 @@ export function ChatOnboarding({
         </button>
 
         {embedded && step === 1 && aboutStage === 0 ? (
-          <button
-            type="button"
-            className="chip"
-            style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
-            onClick={() => onLoadSample(SAMPLES[0])}
-          >
-            Try sample
-          </button>
+          <span className="sm" style={{ fontSize: 12, fontWeight: 600, color: "var(--mute)" }}>
+            ~2 mins
+          </span>
         ) : (
           <button
             type="button"
@@ -342,29 +343,8 @@ export function ChatOnboarding({
               </div>
             )}
             <div className="bub bot">
-              What should I call you? (A first name or nickname like <b>Mom</b> — it stays only in this browser.)
+              What should I call you? (A first name or nickname — it stays only in this browser.)
             </div>
-
-            {embedded && aboutStage === 0 && profiles.length > 0 && (
-              <div className="chat-block">
-                <div className="sm" style={{ marginBottom: 2 }}>
-                  Saved on this device:
-                </div>
-                <div className="chip-row">
-                  {profiles.slice(0, 3).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="chip"
-                      style={{ minHeight: 36, padding: "5px 12px", fontSize: 13 }}
-                      onClick={() => onLoadProfile(p)}
-                    >
-                      {p.name} ({p.medCount})
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {aboutStage > 0 && patient.label.trim() && (
               <div className="bub me">{patient.label.trim()}</div>
@@ -543,7 +523,7 @@ export function ChatOnboarding({
                   <SearchIcon size={18} />
                 </span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>Add prescription manually</div>
+                  <div className="mode-title">Add prescription manually</div>
                   <div className="sm">Search Indian brands or generic salts</div>
                 </div>
               </button>
@@ -557,7 +537,7 @@ export function ChatOnboarding({
                   <CameraIcon size={18} />
                 </span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>Photo of prescription</div>
+                  <div className="mode-title">Photo of prescription</div>
                   <div className="sm">Click or upload a prescription image</div>
                 </div>
                 <span className="soon-tag">Soon</span>
@@ -572,7 +552,7 @@ export function ChatOnboarding({
                   <ScanIcon size={18} />
                 </span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>Scan medicine strip</div>
+                  <div className="mode-title">Scan medicine strip</div>
                   <div className="sm">Point camera at a tablet strip</div>
                 </div>
                 <span className="soon-tag">Soon</span>
@@ -598,7 +578,10 @@ export function ChatOnboarding({
                         key={m.id}
                         type="button"
                         className={`med-chip ${activeMed && activeMed.id === m.id ? "on" : ""}`}
-                        onClick={() => setActiveMedId(m.id)}
+                        onClick={() => {
+                          setAddingMoreMed(false);
+                          setActiveMedId(m.id);
+                        }}
                       >
                         <span className="med-chip-name">
                           {m.matched ? m.matched.name : m.query}
@@ -667,25 +650,35 @@ export function ChatOnboarding({
                 <div className="chip-row" style={{ marginTop: 4 }}>
                   <button
                     type="button"
-                    className="chip"
+                    className="chip confirm"
                     onClick={() => {
+                      setAddingMoreMed(true);
                       setActiveMedId(null);
                       setMedEntryMode("manual");
+                      setMedQuery("");
+                      setMedResults([]);
+                      setSearchErr("");
                     }}
                   >
-                    + Another medicine
+                    + Add more
                   </button>
                   <button
                     type="button"
                     className="chip"
-                    onClick={() => onRemoveMed(activeMed.id)}
+                    onClick={() => {
+                      setAddingMoreMed(false);
+                      onRemoveMed(activeMed.id);
+                    }}
                   >
                     Remove this
                   </button>
                   <button
                     type="button"
-                    className="chip confirm"
-                    onClick={() => setStep(4)}
+                    className="chip"
+                    onClick={() => {
+                      setAddingMoreMed(false);
+                      setStep(4);
+                    }}
                   >
                     That&apos;s all
                   </button>
@@ -732,7 +725,7 @@ export function ChatOnboarding({
                         className="suggest-row"
                         onClick={() => pickMedicine(r)}
                       >
-                        <span style={{ fontWeight: 700, fontSize: 14 }}>{r.name}</span>
+                        <span className="suggest-name">{r.name}</span>
                         <span className="sm">{formatMatchedSalts(r) || (r.salts || []).join(" + ")}</span>
                       </button>
                     ))}
@@ -889,7 +882,7 @@ export function ChatOnboarding({
               ref={nameInputRef}
               className="input-pill"
               type="text"
-              placeholder="First name (e.g. Mom)"
+              placeholder="First name"
               value={patient.label}
               onChange={(e) => setPatient((p) => ({ ...p, label: e.target.value }))}
               onKeyDown={(e) => {
@@ -898,8 +891,7 @@ export function ChatOnboarding({
             />
             <button
               type="button"
-              className="btn-primary"
-              style={{ width: "auto", minWidth: 94 }}
+              className="btn-primary dock-next-btn"
               onClick={() => setAboutStage(1)}
             >
               Next
@@ -931,8 +923,7 @@ export function ChatOnboarding({
             />
             <button
               type="button"
-              className="btn-primary"
-              style={{ width: "auto", minWidth: 94 }}
+              className="btn-primary dock-next-btn"
               disabled={ageInvalid}
               onClick={() => setAboutStage(2)}
             >

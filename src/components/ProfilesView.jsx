@@ -22,15 +22,7 @@ export function ProfilesView({
       </button>
 
       {profiles.length === 0 ? (
-        <div
-          style={{
-            borderRadius: 20,
-            background: "var(--surf)",
-            padding: 18,
-            fontSize: 14,
-            color: "var(--mute)",
-          }}
-        >
+        <div className="profile-empty-card">
           No saved profiles yet. Open the <b>Report</b> tab and tap <b>Save profile</b> to keep a family member&apos;s cabinet on this phone.
         </div>
       ) : (
@@ -42,15 +34,7 @@ export function ProfilesView({
             return (
               <div
                 key={p.id}
-                style={{
-                  borderRadius: 20,
-                  border: isActive ? "2px solid var(--ink)" : "1px solid var(--line)",
-                  background: "var(--surf)",
-                  padding: "12px 14px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                }}
+                className={`profile-row-card ${isActive ? "is-active" : ""}`}
               >
                 <span className="avatar-btn" style={{ flex: "none" }}>
                   {p.name.charAt(0).toUpperCase()}
@@ -67,7 +51,7 @@ export function ProfilesView({
                   }}
                   onClick={() => onLoadProfile(p)}
                 >
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>{p.name}</div>
+                  <div className="profile-row-name">{p.name}</div>
                   <div className="sm">
                     {p.medCount} medicine{p.medCount === 1 ? "" : "s"}
                     {isActive ? " · Open now" : ""}
@@ -76,7 +60,7 @@ export function ProfilesView({
                 <button
                   type="button"
                   className="chip"
-                  style={{ minHeight: 36, padding: "4px 12px", fontSize: 13 }}
+                  style={{ minHeight: 34, padding: "4px 11px", fontSize: 12.5 }}
                   onClick={() => onDeleteProfile(p.id)}
                 >
                   Delete
@@ -113,16 +97,7 @@ export function ProfilesView({
         </div>
       </div>
 
-      <div
-        style={{
-          borderRadius: 20,
-          background: "var(--surf)",
-          padding: 16,
-          fontSize: 13,
-          color: "var(--mute)",
-          marginTop: 4,
-        }}
-      >
+      <div className="profile-notice-card">
         <div style={{ fontWeight: 700, color: "var(--ink)", marginBottom: 4 }}>
           About {APP_NAME} &amp; Privacy
         </div>

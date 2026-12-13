@@ -76,12 +76,10 @@ async function copyTextSafe(text) {
 }
 
 export function HomeView({
-  profiles,
   onStartNewCheck,
-  onOpenProfile,
   onLoadSample,
+  desktopFloating = false,
 }) {
-  const latestProfile = profiles[0] || null;
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia &&
@@ -284,13 +282,23 @@ export function HomeView({
         </a>
 
         <nav className="header-actions" aria-label="Primary actions">
-          <a
-            href="#sample-report"
-            className="nav-sample"
-            onClick={(e) => scrollToId(e, "sample-report")}
-          >
-            Sample
-          </a>
+          {desktopFloating ? (
+            <button
+              type="button"
+              className="nav-sample nav-sample-btn"
+              onClick={() => onLoadSample(SAMPLES[0])}
+            >
+              Sample
+            </button>
+          ) : (
+            <a
+              href="#sample-report"
+              className="nav-sample"
+              onClick={(e) => scrollToId(e, "sample-report")}
+            >
+              Sample
+            </a>
+          )}
           <button
             type="button"
             className="header-cta"
@@ -406,7 +414,7 @@ export function HomeView({
                 Every medicine in one calm report your doctor can scan in a minute.
               </p>
 
-              <div className="hero-cta-wrap">
+              <div className={`hero-cta-wrap ${desktopFloating ? "is-dual" : ""}`}>
                 <button
                   type="button"
                   className="pill-primary"
@@ -416,13 +424,13 @@ export function HomeView({
                   Start your {APP_NAME} report
                 </button>
 
-                {latestProfile && (
+                {desktopFloating && (
                   <button
                     type="button"
                     className="pill-bordered"
-                    onClick={() => onOpenProfile(latestProfile)}
+                    onClick={() => onLoadSample(SAMPLES[0])}
                   >
-                    Open {latestProfile.name}&apos;s cabinet ({latestProfile.medCount})
+                    View sample case
                   </button>
                 )}
               </div>

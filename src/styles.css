@@ -362,8 +362,8 @@ h1, h2, h3 {
 }
 
 .site-header.show-cta .header-cta {
-  max-width: 132px;
-  padding: 0 15px;
+  max-width: 160px;
+  padding: 0 16px;
   margin-left: 0;
   opacity: 1;
   pointer-events: auto;
@@ -1502,156 +1502,173 @@ h1, h2, h3 {
   }
 }
 
-/* Desktop Landscape Dual-Pane Layout (Editorial Left + Docked Mobile MVP Right) */
-@media (min-width: 1024px) {
-  .desktop-split-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(416px, 35vw, 476px);
-    align-items: start;
+/* Desktop Landscape Floating Layout (Full-Bleed Page Scrolls Behind Fixed Right Chat Box) */
+@media (min-width: 820px) and (orientation: landscape), (min-width: 1024px) {
+  :root {
+    --float-w: clamp(304px, 24vw, 340px);
+    --float-r: clamp(20px, 3.8vw, 56px);
+    --float-reserve: calc(var(--float-w) + var(--float-r) + 28px);
+  }
+
+  .is-desktop-floating .site-header {
+    padding: 0 clamp(24px, 3.5vw, 48px);
+    border-bottom-color: rgba(213, 208, 195, 0.65);
+  }
+
+  .is-desktop-floating .site-header.is-on-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .is-desktop-floating .nav-sample-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    padding: 6px 8px;
+  }
+
+  .is-desktop-floating .beat-hero,
+  .is-desktop-floating .beat-reality,
+  .is-desktop-floating .beat-story,
+  .is-desktop-floating .beat-product,
+  .is-desktop-floating .beat-close,
+  .is-desktop-floating .site-footer {
     width: 100%;
-    min-height: 100svh;
+    padding-left: clamp(24px, 4vw, 64px);
+    padding-right: var(--float-reserve);
   }
 
-  .desktop-content-col {
-    min-width: 0;
-    overflow-x: clip;
-    overflow-y: visible;
-  }
-
-  .desktop-content-col .phone-shell.is-home {
-    width: 100%;
-    max-width: none;
-    min-height: 100svh;
-  }
-
-  .desktop-content-col .site-header {
-    padding: 0 max(32px, calc((100% - 620px) / 2));
-  }
-
-  .desktop-content-col .hero-center,
-  .desktop-content-col .beat-container,
-  .desktop-content-col .close-inner,
-  .desktop-content-col .footer-inner {
+  .is-desktop-floating .hero-center,
+  .is-desktop-floating .beat-container,
+  .is-desktop-floating .close-inner,
+  .is-desktop-floating .footer-inner {
     max-width: 580px;
     margin-left: auto;
     margin-right: auto;
   }
 
-  .desktop-content-col .beat-hero {
+  .is-desktop-floating .beat-hero {
     min-height: calc(100svh - var(--header-h));
-    padding: 12px 32px 22px;
+    padding-top: 12px;
+    padding-bottom: 24px;
   }
 
-  .desktop-content-col .tray-stage {
+  .is-desktop-floating .tray-stage {
     height: clamp(165px, 23svh, 218px);
     margin-bottom: clamp(18px, 3svh, 28px);
   }
 
-  .desktop-content-col .tray-halo {
+  .is-desktop-floating .tray-halo {
     width: 300px;
     height: 180px;
   }
 
-  .desktop-content-col .tray-svg {
+  .is-desktop-floating .tray-svg {
     max-width: 350px;
   }
 
-  .desktop-content-col .hero-title {
+  .is-desktop-floating .hero-title {
     font-size: clamp(2.35rem, 3.2vw, 2.95rem);
     line-height: 1.06;
   }
 
-  .desktop-content-col .hero-sub {
+  .is-desktop-floating .hero-sub {
     margin-top: 14px;
     font-size: 16.5px;
     max-width: 36ch;
   }
 
-  .desktop-content-col .hero-cta-wrap {
-    width: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+  .is-desktop-floating .hero-cta-wrap.is-dual {
+    width: 100%;
+    max-width: 472px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-top: clamp(22px, 3.2svh, 30px);
   }
 
-  .desktop-content-col .hero-cta-wrap .pill-primary,
-  .desktop-content-col .close-inner .pill-primary {
+  .is-desktop-floating .hero-cta-wrap.is-dual .pill-primary,
+  .is-desktop-floating .hero-cta-wrap.is-dual .pill-bordered {
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    min-height: 54px;
+    padding: 0 18px;
+    font-size: 15px;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .is-desktop-floating .close-inner .pill-primary {
     width: auto;
     min-width: 248px;
     padding: 0 30px;
     margin: 0 auto;
   }
 
-  .desktop-content-col .hero-cta-wrap .pill-bordered {
-    width: auto;
-    padding: 0 22px;
+  .is-desktop-floating .beat-reality,
+  .is-desktop-floating .beat-story,
+  .is-desktop-floating .beat-product {
+    padding-top: 92px;
+    padding-bottom: 92px;
   }
 
-  .desktop-content-col .beat-reality,
-  .desktop-content-col .beat-story,
-  .desktop-content-col .beat-product {
-    padding: 92px 32px;
-  }
-
-  .desktop-content-col .drum-item {
+  .is-desktop-floating .drum-item {
     font-size: 36px;
   }
 
-  .desktop-content-col .story-title,
-  .desktop-content-col .product-title,
-  .desktop-content-col .close-title {
+  .is-desktop-floating .story-title,
+  .is-desktop-floating .product-title,
+  .is-desktop-floating .close-title {
     font-size: clamp(2rem, 2.6vw, 2.4rem);
   }
 
-  .desktop-content-col .sample-card {
+  .is-desktop-floating .sample-card {
     max-width: 540px;
     margin-top: 28px;
     padding: 24px 26px;
     border-radius: 22px;
   }
 
-  .desktop-content-col .sample-card .pill-bordered {
+  .is-desktop-floating .sample-card .pill-bordered {
     width: auto;
     min-width: 230px;
     padding: 0 22px;
   }
 
-  .desktop-content-col .beat-close {
-    padding: 88px 32px 76px;
+  .is-desktop-floating .beat-close {
+    padding-top: 88px;
+    padding-bottom: 76px;
   }
 
-  .desktop-content-col .stats-row {
+  .is-desktop-floating .stats-row {
     max-width: 500px;
     margin: 32px auto 14px;
     padding: 24px 0;
   }
 
-  .desktop-content-col .stat-value {
+  .is-desktop-floating .stat-value {
     font-size: 32px;
   }
 
-  .desktop-content-col .sources-box,
-  .desktop-content-col .privacy-strip {
+  .is-desktop-floating .sources-box,
+  .is-desktop-floating .privacy-strip {
     max-width: 480px;
     margin-left: auto;
     margin-right: auto;
   }
 
-  .desktop-mvp-rail {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    background: var(--backdrop);
-    border-left: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 18px 20px;
-    z-index: 30;
+  .desktop-floating-chat {
+    position: fixed;
+    right: var(--float-r);
+    top: calc(
+      var(--header-h) +
+      max(18px, calc((100svh - var(--header-h) - min(680px, calc(100svh - var(--header-h) - 40px))) / 2))
+    );
+    width: var(--float-w);
+    height: min(680px, calc(100svh - var(--header-h) - 40px));
+    z-index: 35;
+    pointer-events: none;
   }
 
   .phone-shell.is-docked {
@@ -1659,14 +1676,15 @@ h1, h2, h3 {
     top: auto;
     left: auto;
     right: auto;
-    width: min(392px, calc(100% - 16px));
+    width: 100%;
     max-width: none;
-    height: min(812px, calc(100svh - 36px));
-    margin: 0 auto;
-    border-radius: 34px;
-    border: 1px solid var(--line-strong);
+    height: 100%;
+    margin: 0;
+    pointer-events: auto;
+    border-radius: 30px;
+    border: 1px solid rgba(20, 20, 22, 0.1);
     background: var(--bg);
-    box-shadow: 0 24px 64px rgba(20, 20, 22, 0.14);
+    box-shadow: 0 24px 64px rgba(20, 20, 22, 0.14), 0 4px 16px rgba(20, 20, 22, 0.06);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1676,6 +1694,302 @@ h1, h2, h3 {
   .phone-shell.is-docked.is-pulsed {
     border-color: var(--coral);
     box-shadow: 0 0 0 4px rgba(236, 51, 87, 0.18), 0 24px 64px rgba(20, 20, 22, 0.16);
+  }
+
+  /* Sleeker preview proportions & typography inside the docked floating mobile frame */
+  .phone-shell.is-docked .hd {
+    padding: 12px 16px 8px;
+  }
+  .phone-shell.is-docked .brand-btn {
+    gap: 8px;
+  }
+  .phone-shell.is-docked .brand-btn svg {
+    width: 24px;
+    height: 24px;
+  }
+  .phone-shell.is-docked .brand-name {
+    font-size: 1rem;
+  }
+  .phone-shell.is-docked .brand-sub {
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .avatar-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .pg-track {
+    height: 3px;
+    margin: 0 16px;
+  }
+  .phone-shell.is-docked .chat-scroll {
+    padding: 12px 15px 14px;
+    gap: 8px;
+  }
+  .phone-shell.is-docked .bub {
+    max-width: 88%;
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  .phone-shell.is-docked .bub.bot {
+    border-bottom-left-radius: 5px;
+  }
+  .phone-shell.is-docked .bub.me {
+    border-bottom-right-radius: 5px;
+  }
+  .phone-shell.is-docked .chip {
+    min-height: 33px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .mode-card {
+    padding: 9px 11px;
+    border-radius: 14px;
+    gap: 9px;
+  }
+  .phone-shell.is-docked .mode-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .phone-shell.is-docked .search-pill {
+    min-height: 40px;
+    padding: 3px 10px 3px 12px;
+  }
+  .phone-shell.is-docked .search-pill input {
+    font-size: 13px;
+  }
+  .phone-shell.is-docked .suggest-row {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .phone-shell.is-docked .dock {
+    padding: 10px 14px 12px;
+  }
+  .phone-shell.is-docked .input-pill {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  .phone-shell.is-docked .btn-primary {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 15px;
+    font-size: 13px;
+  }
+  .phone-shell.is-docked .dock-next-btn {
+    width: auto;
+    min-width: 68px;
+  }
+  .phone-shell.is-docked .btn-soft {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .screen-body {
+    padding: 10px 15px 68px;
+    gap: 10px;
+  }
+  .phone-shell.is-docked .screen-title {
+    font-size: 18.5px;
+  }
+  .phone-shell.is-docked .sub {
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .sm {
+    font-size: 11px;
+  }
+  .phone-shell.is-docked .mode-title,
+  .phone-shell.is-docked .suggest-name {
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .soon-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  .phone-shell.is-docked .scan-pill-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .phone-shell.is-docked .dose-row {
+    gap: 5px;
+  }
+  .phone-shell.is-docked .dose-pill {
+    min-width: 40px;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .phone-shell.is-docked .day-bar::before {
+    top: 18px;
+  }
+  .phone-shell.is-docked .day-node {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .phone-shell.is-docked .day-circle {
+    width: 34px;
+    height: 34px;
+  }
+  .phone-shell.is-docked .tile-grid {
+    gap: 8px;
+  }
+  .phone-shell.is-docked .tile {
+    border-radius: 15px;
+    padding: 10px;
+    min-height: 102px;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .tile-name {
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .tile-salts {
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .tile-plus {
+    font-size: 20px;
+  }
+  .phone-shell.is-docked .tile-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .phone-shell.is-docked .empty-cabinet-card {
+    border-radius: 16px;
+    padding: 14px;
+    gap: 9px;
+  }
+  .phone-shell.is-docked .empty-cabinet-title {
+    font-size: 13.5px;
+  }
+  .phone-shell.is-docked .sheet-med-title {
+    font-size: 14.5px;
+  }
+  .phone-shell.is-docked .med-chip {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 12px;
+  }
+  .phone-shell.is-docked .med-chip-name {
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .med-chip-salts {
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .unverified-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  .phone-shell.is-docked .report-med-card {
+    border-radius: 14px;
+    padding: 10px 11px;
+    gap: 6px;
+  }
+  .phone-shell.is-docked .report-med-row {
+    padding-bottom: 6px;
+  }
+  .phone-shell.is-docked .report-med-name {
+    font-size: 12.5px;
+  }
+  .phone-shell.is-docked .sev-scale {
+    gap: 5px;
+  }
+  .phone-shell.is-docked .sev-scale-item {
+    border-radius: 10px;
+    padding: 6px 7px;
+  }
+  .phone-shell.is-docked .sev-scale-label {
+    font-size: 11px;
+  }
+  .phone-shell.is-docked .sev-scale-count {
+    font-size: 11.5px;
+  }
+  .phone-shell.is-docked .sev-scale-hint {
+    font-size: 10px;
+  }
+  .phone-shell.is-docked .sev {
+    font-size: 10.5px;
+    padding: 2px 8px;
+  }
+  .phone-shell.is-docked .flag-row {
+    border-radius: 13px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .flag-row-title {
+    font-size: 13px;
+    margin-top: 6px;
+    margin-bottom: 3px;
+  }
+  .phone-shell.is-docked .flag-row-body {
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .phone-shell.is-docked .flag-row-meta {
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .report-tl-list {
+    font-size: 12px;
+    padding-left: 15px;
+  }
+  .phone-shell.is-docked .ok-box,
+  .phone-shell.is-docked .warn-box {
+    border-radius: 13px;
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .spinner-box {
+    border-radius: 14px;
+    padding: 10px 12px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .dis {
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .shelf-item {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .phone-shell.is-docked .profile-empty-card,
+  .phone-shell.is-docked .profile-notice-card {
+    border-radius: 14px;
+    padding: 11px 12px;
+    font-size: 11.5px;
+  }
+  .phone-shell.is-docked .profile-row-card {
+    border-radius: 14px;
+    padding: 9px 11px;
+    gap: 9px;
+  }
+  .phone-shell.is-docked .profile-row-name {
+    font-size: 13px;
+  }
+  .phone-shell.is-docked .fab {
+    right: 14px;
+    bottom: 64px;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .phone-shell.is-docked .tabs {
+    padding: 5px 8px 8px;
+  }
+  .phone-shell.is-docked .tab-btn {
+    min-width: 60px;
+    min-height: 38px;
+    font-size: 10.5px;
+  }
+  .phone-shell.is-docked .sheet {
+    padding: 10px 15px 16px;
+    gap: 11px;
+    border-radius: 22px 22px 0 0;
   }
 }
 
@@ -2110,6 +2424,12 @@ h1, h2, h3 {
   cursor: not-allowed;
 }
 
+.dock-next-btn {
+  width: auto;
+  min-width: 94px;
+  flex: none;
+}
+
 .btn-soft {
   width: 100%;
   min-height: 48px;
@@ -2534,6 +2854,122 @@ h1, h2, h3 {
   border-top-color: var(--acc);
   animation: spin 0.8s linear infinite;
   flex: none;
+}
+
+/* Reusable Inner App Text & Card Classes (Default Mobile Proportions) */
+.mode-title,
+.suggest-name,
+.report-med-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.empty-cabinet-card {
+  border-radius: 24px;
+  background: var(--surf);
+  padding: 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.empty-cabinet-title {
+  font-size: 16px;
+  display: block;
+}
+
+.tile-name {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.tile-plus {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.sheet-med-title {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.sev-scale-label {
+  font-size: 12.5px;
+}
+
+.sev-scale-count {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.sev-scale-hint {
+  font-size: 11px;
+}
+
+.flag-row-title {
+  display: block;
+  font-size: 16px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.flag-row-body {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.flag-row-body.muted {
+  margin: 0 0 6px;
+  color: var(--mute);
+}
+
+.flag-row-meta {
+  font-size: 12px;
+}
+
+.report-tl-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.profile-empty-card {
+  border-radius: 20px;
+  background: var(--surf);
+  padding: 18px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.profile-row-card {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surf);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-row-card.is-active {
+  border: 2px solid var(--ink);
+}
+
+.profile-row-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.profile-notice-card {
+  border-radius: 20px;
+  background: var(--surf);
+  padding: 16px;
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 4px;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 

@@ -24,11 +24,12 @@ function emptyPatient() {
 }
 
 export function App() {
+  const DESKTOP_SPLIT_MQ = "(min-width: 820px) and (orientation: landscape), (min-width: 1024px)";
   const [profiles, setProfiles] = useState(() => loadProfiles());
   const [isDesktopSplit, setIsDesktopSplit] = useState(() =>
     typeof window !== "undefined" &&
     window.matchMedia &&
-    window.matchMedia("(min-width: 1024px)").matches
+    window.matchMedia(DESKTOP_SPLIT_MQ).matches
   );
   const [mode, setMode] = useState("home"); // "home" | "chat" | "cabinet"
   const [tab, setTab] = useState("cabinet"); // "cabinet" | "report" | "profiles"
@@ -60,7 +61,7 @@ export function App() {
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return undefined;
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia(DESKTOP_SPLIT_MQ);
     const sync = (e) => setIsDesktopSplit(e.matches);
     setIsDesktopSplit(mq.matches);
     mq.addEventListener("change", sync);
@@ -576,25 +577,22 @@ export function App() {
 
   if (isDesktopSplit) {
     return (
-      <div className="app-stage is-home is-desktop-split">
-        <div className="desktop-split-shell">
-          <div className="desktop-content-col">
-            <div className="phone-shell is-home">
-              <HomeView
-                profiles={profiles}
-                onStartNewCheck={() => handleStartNewChat({ focus: true })}
-                onOpenProfile={handleLoadProfile}
-                onLoadSample={handleLoadSample}
-              />
-            </div>
-          </div>
-
-          <aside className="desktop-mvp-rail" aria-label="Interactive lumi check">
-            <div className={`phone-shell is-docked ${dockPulse ? "is-pulsed" : ""}`}>
-              {mode === "cabinet" ? cabinetAppEl : chatOnboardingEl}
-            </div>
-          </aside>
+      <div className="app-stage is-home is-desktop-floating">
+        <div className="phone-shell is-home">
+          <HomeView
+            profiles={profiles}
+            onStartNewCheck={() => handleStartNewChat({ focus: true })}
+            onOpenProfile={handleLoadProfile}
+            onLoadSample={handleLoadSample}
+            desktopFloating={true}
+          />
         </div>
+
+        <aside className="desktop-floating-chat" aria-label="Interactive lumi check">
+          <div className={`phone-shell is-docked ${dockPulse ? "is-pulsed" : ""}`}>
+            {mode === "cabinet" ? cabinetAppEl : chatOnboardingEl}
+          </div>
+        </aside>
       </div>
     );
   }

@@ -103,7 +103,7 @@ export function ReportView({
           <div className="report-med-card">
             {unchecked.map((m) => (
               <div key={m.id} className="report-med-row">
-                <strong style={{ fontSize: 14 }}>{m.query}</strong>
+                <strong className="report-med-name">{m.query}</strong>
                 <span className="unverified-tag">Not checked · not in database</span>
               </div>
             ))}
@@ -146,7 +146,7 @@ export function ReportView({
                 : "";
               return (
                 <div key={m.id} className="report-med-row">
-                  <strong style={{ fontSize: 14 }}>
+                  <strong className="report-med-name">
                     {m.matched ? m.matched.name : m.query}
                   </strong>
                   {saltsText ? (
@@ -176,10 +176,10 @@ export function ReportView({
                 return (
                   <div key={tier.key} className={`sev-scale-item ${tier.key}`}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: 12.5 }}>{tier.label}</strong>
-                      <span style={{ fontWeight: 700, fontSize: 13 }}>{cnt}</span>
+                      <strong className="sev-scale-label">{tier.label}</strong>
+                      <span className="sev-scale-count">{cnt}</span>
                     </div>
-                    <span className="sm" style={{ fontSize: 11 }}>{tier.hint}</span>
+                    <span className="sm sev-scale-hint">{tier.hint}</span>
                   </div>
                 );
               })}
@@ -216,16 +216,16 @@ export function ReportView({
                   <span className={`sev ${f.sev}`}>{SEV_LABEL[f.sev]} · {SEV_HINT[f.sev]}</span>
                   <span className="sm">{f.kind}</span>
                 </div>
-                <b style={{ display: "block", fontSize: 16, marginTop: 8, marginBottom: 4 }}>
+                <b className="flag-row-title">
                   {f.title}
                 </b>
-                <p style={{ margin: "0 0 6px", color: "var(--mute)", fontSize: 14 }}>
+                <p className="flag-row-body muted">
                   {f.what}
                 </p>
-                <p style={{ margin: "0 0 4px", fontSize: 14 }}>
+                <p className="flag-row-body">
                   <b>Ask your doctor:</b> {f.do}
                 </p>
-                <div className="sm" style={{ fontSize: 12 }}>
+                <div className="sm flag-row-meta">
                   {f.involves && f.involves.length > 0 ? `Involves: ${joinNames(f.involves)} · ` : ""}
                   {f.source === "shared" ? "Shared database" : "Built-in draft rule"}
                 </div>
@@ -247,7 +247,7 @@ export function ReportView({
               <div className="sm" style={{ fontWeight: 700, marginBottom: 6 }}>
                 Timeline (oldest first, approximate)
               </div>
-              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
+              <ul className="report-tl-list">
                 {tl.map((e, i) => (
                   <li key={i} style={{ marginBottom: 4 }}>
                     <b>{cap(e.when)}:</b> {e.text}

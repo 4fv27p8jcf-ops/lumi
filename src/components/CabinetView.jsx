@@ -112,23 +112,12 @@ export function CabinetView({
         </div>
 
         {meds.length === 0 ? (
-          <div
-            style={{
-              borderRadius: 24,
-              background: "var(--surf)",
-              padding: 22,
-              textAlign: "center",
-              display: "flex",
-              flexDirection: "column",
-              gap: 12,
-              alignItems: "center",
-            }}
-          >
+          <div className="empty-cabinet-card">
             <span className="tile-icon">
               <PillIcon size={22} />
             </span>
             <div>
-              <strong style={{ fontSize: 16, display: "block" }}>Cabinet is empty</strong>
+              <strong className="empty-cabinet-title">Cabinet is empty</strong>
               <span className="sm">Add the medicines you want to review together.</span>
             </div>
             <button type="button" className="btn-primary" onClick={openAddMedSheet}>
@@ -151,7 +140,7 @@ export function CabinetView({
                   <span className="tile-icon">
                     <PillIcon size={20} />
                   </span>
-                  <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.2 }}>
+                  <div className="tile-name">
                     {m.matched ? m.matched.name : m.query}
                   </div>
                   {saltsText ? (
@@ -167,7 +156,7 @@ export function CabinetView({
             })}
 
             <button type="button" className="tile add" onClick={openAddMedSheet}>
-              <span style={{ fontSize: 26, lineHeight: 1 }}>+</span>
+              <span className="tile-plus">+</span>
               <span>Add medicine</span>
             </button>
           </div>
@@ -195,7 +184,7 @@ export function CabinetView({
                 <PillIcon size={20} />
               </span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 18 }}>
+                <div className="sheet-med-title">
                   {editingMed.matched ? editingMed.matched.name : editingMed.query}
                 </div>
                 {editingMed.matched ? (
@@ -314,7 +303,7 @@ export function CabinetView({
                           setEditingMedId(newId);
                         }}
                       >
-                        <span style={{ fontWeight: 700, fontSize: 14 }}>{r.name}</span>
+                        <span className="suggest-name">{r.name}</span>
                         <span className="sm">{formatMatchedSalts(r)}</span>
                       </button>
                     ))}
