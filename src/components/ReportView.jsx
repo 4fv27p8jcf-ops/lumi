@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { MEDICAL_DISCLAIMER } from "../config/brand.js";
+import { APP_NAME, MEDICAL_DISCLAIMER } from "../config/brand.js";
+import { LogoMark } from "./LogoMark.jsx";
 import {
   CONDITIONS,
   SEV_HINT,
@@ -116,6 +117,19 @@ export function ReportView({
   return (
     <>
       <div className="screen-body" style={{ paddingBottom: 28 }}>
+      <div className="print-only-brand">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <LogoMark size={20} />
+          <strong>{APP_NAME} report</strong>
+        </span>
+        <span>
+          {new Date().toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </span>
+      </div>
       <div>
         <h1 className="screen-title">
           {meds.length === 0
