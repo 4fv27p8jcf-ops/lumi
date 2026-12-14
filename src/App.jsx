@@ -3,17 +3,19 @@ import { APP_NAME } from "./config/brand.js";
 import { checkInteractions, searchDrugs, warmBackend } from "./lib/api.js";
 import { deleteProfileById, loadProfiles, saveProfileSnapshot } from "./lib/profiles.js";
 import {
+  SAMPLES,
   expandDietTagsForBackend,
   medDisplay,
   medSalts,
   mergeResults,
   needsManualMg,
+  presetToMatched,
   runLocalRules,
   symDisplay,
 } from "./lib/rules.js";
 import { LogoMark } from "./components/LogoMark.jsx";
 import { HomeView } from "./components/HomeView.jsx";
-import { ChatOnboarding } from "./components/ChatOnboarding.jsx";
+import { QuickCheckCard } from "./components/QuickCheckCard.jsx";
 import { CabinetView } from "./components/CabinetView.jsx";
 import { ReportView } from "./components/ReportView.jsx";
 import { ProfilesView } from "./components/ProfilesView.jsx";
@@ -152,10 +154,11 @@ export function App() {
     }));
 
     const dietTags = Object.keys(diet).filter((t) => diet[t]);
+    const backendUsable = usable.filter((m) => m.matched && m.matched.id != null);
     const frequencies = {};
     const slots = {};
     const strength_overrides = {};
-    usable.forEach((m) => {
+    backendUsable.forEach((m) => {
       if (m.freq) frequencies[m.matched.id] = m.freq;
       if (m.slots && m.slots.length) slots[m.matched.id] = m.slots;
       if (needsManualMg(m) && m.manualMg && Number(m.manualMg) > 0) {
@@ -170,7 +173,7 @@ export function App() {
       patient: { age: validAge, sex: patient.sex || null, pregnant: !!patient.pregnant },
       pregnant: !!patient.pregnant,
       conditions: Object.keys(patient.conds || {}).filter((k) => patient.conds[k]),
-      ongoing_medications: usable.map((m) => m.matched.id),
+      ongoing_medications: backendUsable.map((m) => m.matched.id),
       new_prescriptions: [],
       frequencies,
       slots,
@@ -179,6 +182,27 @@ export function App() {
       diet: expandDietTagsForBackend(dietTags),
       lifestyle: dietTags,
     };
+
+    if (backendUsable.length === 0) {
+      const localRes = runLocalRules(
+        localMeds,
+        diet,
+        symptoms,
+        symptomsOn === true,
+        { age: patient.age, conds: patient.conds || {}, pregnant: patient.pregnant },
+        today
+      );
+      setBackendFailed(false);
+      setResults(
+        mergeResults(
+          { duplicates: [], drug_drug_interactions: [], drug_food_interactions: [], unknown_drugs: [] },
+          localRes
+        )
+      );
+      setLoadingCheck(false);
+      setWaking(false);
+      return undefined;
+    }
 
     const payloadKey = JSON.stringify(payload);
     if (lastBackendRef.current.key === payloadKey && lastBackendRef.current.res) {
@@ -244,6 +268,54 @@ export function App() {
       clearTimeout(wakeTimer);
     };
   }, [mode, patient, meds, diet, symptomsOn, symptoms]);
+
+  function resolvePresetInBackground(medId, preset) {
+    searchDrugs(preset.backendQuery || preset.name, 5)
+      .then((res) => {
+        const hit =
+          (res.results || []).find((x) => x.name === preset.backendQuery) ||
+          (res.results || [])[0] ||
+          null;
+        if (!hit) return;
+        setMeds((prev) =>
+          prev.map((m) =>
+            m.id === medId
+              ? {
+                  ...m,
+                  matched: {
+                    ...hit,
+                    name: preset.name,
+                    _presetKey: preset.key,
+                  },
+                }
+              : m
+          )
+        );
+      })
+      .catch(() => {
+        // Keep instant local preset match when backend is unavailable
+      });
+  }
+
+  function handleAddPresetMed(preset) {
+    const id = nextId();
+    setMeds((prev) => [
+      ...prev,
+      {
+        id,
+        query: preset.name,
+        matched: presetToMatched(preset),
+        freq: preset.freq || "",
+        slots: preset.slots || [],
+        since: "",
+        sinceDate: "",
+        reason: preset.reason || "",
+        manualMg: "",
+      },
+    ]);
+    resolvePresetInBackground(id, preset);
+    return id;
+  }
 
   function handleAddMatchedMed(matched) {
     const id = nextId();
@@ -323,16 +395,63 @@ export function App() {
     setSymptoms((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   }
 
-  function saveCurrentProfile(explicitName) {
-    const name = (explicitName || patient.label || "").trim() || "Saved cabinet";
+  function saveCurrentProfile(explicitName, patientOverride) {
+    const basePatient = patientOverride || patient;
+    const name = (explicitName || basePatient.label || "").trim() || "Saved cabinet";
+    const finalPatient = { ...basePatient, label: name };
+    if (patientOverride) {
+      setPatient(finalPatient);
+    }
     const updated = saveProfileSnapshot(name, {
-      patient: { ...patient, label: name },
+      patient: finalPatient,
       meds,
       diet,
       symptomsOn,
       symptoms,
     });
     setProfiles(updated);
+  }
+
+  function handleBuildReport() {
+    setMode("cabinet");
+    setTab("report");
+    triggerDockPulse();
+  }
+
+  function handleClearQuickMeds() {
+    setPatient(emptyPatient());
+    setMeds([]);
+    setDiet({});
+    setSymptomsOn(null);
+    setSymptoms([]);
+    setResults(null);
+    setBackendFailed(false);
+  }
+
+  function handleLoadMomIntoTool() {
+    const sample = SAMPLES[0];
+    setPatient({ ...emptyPatient(), ...sample.patient });
+    setDiet(sample.diet || {});
+    setSymptomsOn(sample.symptomsOn);
+    setSymptoms((sample.symptoms || []).map((s) => ({ ...s, id: nextId() })));
+    const nextMeds = sample.meds.map((m) => ({
+      id: nextId(),
+      query: m.query,
+      matched: m.preset ? presetToMatched(m.preset) : null,
+      freq: m.freq || "",
+      slots: m.slots || [],
+      since: m.since || "",
+      sinceDate: "",
+      reason: m.reason || "",
+      manualMg: "",
+    }));
+    setMeds(nextMeds);
+    setMode("chat");
+    triggerDockPulse();
+    nextMeds.forEach((m, idx) => {
+      const p = sample.meds[idx]?.preset;
+      if (p) resolvePresetInBackground(m.id, p);
+    });
   }
 
   function handleFinishChat() {
@@ -406,7 +525,7 @@ export function App() {
     const initialMeds = sample.meds.map((m) => ({
       id: nextId(),
       query: m.query,
-      matched: null,
+      matched: m.preset ? presetToMatched(m.preset) : null,
       freq: m.freq || "",
       slots: m.slots || [],
       since: m.since || "",
@@ -421,14 +540,20 @@ export function App() {
 
     try {
       const resolved = await Promise.all(
-        initialMeds.map(async (m) => {
+        initialMeds.map(async (m, idx) => {
+          const spec = sample.meds[idx];
+          const searchTerm = (spec && spec.backendQuery) || m.query;
           try {
-            const res = await searchDrugs(m.query, 5);
+            const res = await searchDrugs(searchTerm, 5);
             const exact =
-              (res.results || []).find((x) => x.name === m.query) ||
+              (res.results || []).find((x) => x.name === searchTerm) ||
               (res.results || [])[0] ||
               null;
-            return { ...m, matched: exact };
+            if (!exact) return m;
+            return {
+              ...m,
+              matched: spec && spec.preset ? { ...exact, name: spec.preset.name, _presetKey: spec.preset.key } : exact,
+            };
           } catch {
             return m;
           }
@@ -444,29 +569,20 @@ export function App() {
   const flagCount = results ? results.flags.length : 0;
   const isHome = mode === "home";
 
-  const chatOnboardingEl = (
-    <ChatOnboarding
-      profiles={profiles}
-      patient={patient}
-      setPatient={setPatient}
+  const quickCheckEl = (
+    <QuickCheckCard
       meds={meds}
+      onAddPresetMed={handleAddPresetMed}
       onAddMatchedMed={handleAddMatchedMed}
       onAddUnlistedMed={handleAddUnlistedMed}
-      onUpdateMed={handleUpdateMed}
       onRemoveMed={handleRemoveMed}
-      diet={diet}
-      onToggleDiet={handleToggleDiet}
-      symptomsOn={symptomsOn}
-      onSetSymptomsOn={handleSetSymptomsOn}
-      symptoms={symptoms}
-      onAddSymptom={handleAddSymptom}
-      onUpdateSymptom={handleUpdateSymptom}
-      onLoadProfile={handleLoadProfile}
-      onLoadSample={handleLoadSample}
-      onFinishToCabinet={handleFinishChat}
+      onClearMeds={handleClearQuickMeds}
+      onLoadMomExample={handleLoadMomIntoTool}
+      onBuildReport={handleBuildReport}
       onGoHome={handleGoHomeOrReset}
+      profiles={profiles}
+      onOpenProfiles={handleOpenProfiles}
       embedded={isDesktopSplit}
-      resetSignal={chatResetSignal}
       focusSignal={chatFocusSignal}
     />
   );
@@ -501,7 +617,18 @@ export function App() {
             title="Add new person"
             aria-label="Add new person"
           >
-            +
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M8 3v10M3 8h10" />
+            </svg>
           </button>
         </div>
       </header>
@@ -532,7 +659,7 @@ export function App() {
           loading={loadingCheck || resolvingSample}
           waking={waking}
           backendFailed={backendFailed}
-          onSaveCurrentProfile={() => saveCurrentProfile()}
+          onSaveCurrentProfile={(draftPatient) => saveCurrentProfile(draftPatient?.label, draftPatient)}
           onGoToCabinet={() => setTab("cabinet")}
         />
       )}
@@ -589,14 +716,14 @@ export function App() {
             profiles={profiles}
             onStartNewCheck={() => handleStartNewChat({ focus: true })}
             onOpenProfiles={handleOpenProfiles}
-            onLoadSample={handleLoadSample}
+            onLoadSample={handleLoadMomIntoTool}
             desktopFloating={true}
           />
         </div>
 
         <aside className="desktop-floating-chat" aria-label="Interactive lumi check">
           <div className={`phone-shell is-docked ${dockPulse ? "is-pulsed" : ""}`}>
-            {mode === "cabinet" ? cabinetAppEl : chatOnboardingEl}
+            {mode === "cabinet" ? cabinetAppEl : quickCheckEl}
           </div>
         </aside>
       </div>
@@ -614,7 +741,7 @@ export function App() {
             onLoadSample={handleLoadSample}
           />
         ) : mode === "chat" ? (
-          chatOnboardingEl
+          quickCheckEl
         ) : (
           cabinetAppEl
         )}

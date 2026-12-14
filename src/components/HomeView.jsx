@@ -8,9 +8,9 @@ const CONDITIONS_DRUM = [
   "Diabetes",
   "High BP",
   "Thyroid",
-  "Asthma",
   "Joint pain",
   "Heart care",
+  "Asthma",
 ];
 const DRUM_ROW_H = 46;
 
@@ -24,20 +24,29 @@ const DRIFT_SPECS = [
   { dx: 34, dy: -52, rot: 22 },
 ];
 
+const SAMPLE_MEDS = [
+  { brand: "Dolo 650", salt: "Paracetamol", timing: "As needed" },
+  { brand: "Zerodol-P", salt: "Aceclofenac + Paracetamol", timing: "After meals" },
+  { brand: "Telma-40", salt: "Telmisartan", timing: "Morning" },
+  { brand: "Glycomet-GP1", salt: "Glimepiride + Metformin", timing: "Before breakfast" },
+  { brand: "Ecosprin 75", salt: "Aspirin", timing: "After lunch" },
+];
+
 const SAMPLE_WA_MARKDOWN = [
-  "*lumi report* (Sample)",
-  "Conditions: Diabetes, High BP",
+  "*Mom's lumi report* (Sample)",
+  "Conditions: High BP, Diabetes, Joint pain",
   "",
-  "*Medicines (4):*",
-  "1. Dolo 650 (Paracetamol)",
-  "2. Zerodol-P (Aceclofenac + Paracetamol)",
-  "3. Glycomet 500 (Metformin)",
-  "4. Ecosprin 75 (Aspirin)",
+  "*Medicines (5):*",
+  "1. Dolo 650 (Paracetamol) \u2014 As needed",
+  "2. Zerodol-P (Aceclofenac + Paracetamol) \u2014 After meals",
+  "3. Telma-40 (Telmisartan) \u2014 Morning",
+  "4. Glycomet-GP1 (Glimepiride + Metformin) \u2014 Before breakfast",
+  "5. Ecosprin 75 (Aspirin) \u2014 After lunch",
   "",
   "*Worth checking with doctor:*",
-  "- *Possible overlap:* Dolo 650 + Zerodol-P both contain paracetamol.",
-  "- *Worth discussing:* Ecosprin 75 + Zerodol-P can irritate the stomach together \u2014 worth checking with your doctor.",
-  "- *Timing note:* Take Glycomet 500 with meals.",
+  "- *Possible overlap \u00b7 Paracetamol:* Dolo 650 and Zerodol-P both contain Paracetamol. Worth checking with your doctor.",
+  "- *Worth asking your doctor:* Ecosprin 75 and Zerodol-P can irritate the stomach together \u2014 worth asking your doctor.",
+  "- *Timing note:* Take Glycomet-GP1 before breakfast and Zerodol-P after meals.",
   "",
   "_Illustrative sample. Not medical advice._",
 ].join("\n");
@@ -106,6 +115,7 @@ export function HomeView({
   const [timingOpen, setTimingOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [copiedSample, setCopiedSample] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const heroRef = useRef(null);
   const heroCtaRef = useRef(null);
@@ -194,7 +204,7 @@ export function HomeView({
     const updateHeroScroll = () => {
       rafPending = false;
       const y = window.scrollY || window.pageYOffset || 0;
-      setScrolled(y > 4);
+      setScrolled(y > 12);
       setScrollCueHidden(y > 24);
 
       if (closeSectionRef.current) {
@@ -421,30 +431,38 @@ export function HomeView({
 
             <div className="hero-copy">
               <h1 className="hero-title">
-                Separate clinics.<br />Overlapping medicines.
+                Different doctors.<br />Same medicine twice?
               </h1>
               <p className="hero-sub">
-                Patients enter medicines from every parchi. {APP_NAME} spots hidden duplicate salts &amp; clashes in one calm page for your next OPD.
+                When you see more than one doctor, brand names hide duplicate ingredients. Add all your medicines to spot overlaps and carry one clean {APP_NAME} report to your next doctor visit.
               </p>
 
-              <div className={`hero-cta-wrap ${desktopFloating ? "is-dual" : ""}`}>
+              <div className="hero-cta-wrap is-dual">
                 <button
                   type="button"
                   className="pill-primary"
                   ref={heroCtaRef}
                   onClick={onStartNewCheck}
                 >
-                  Start your {APP_NAME} report
+                  Check your medicines
                 </button>
 
-                {desktopFloating && (
+                {desktopFloating ? (
                   <button
                     type="button"
                     className="pill-bordered"
                     onClick={() => onLoadSample(SAMPLES[0])}
                   >
-                    View sample case
+                    See Mom&apos;s example
                   </button>
+                ) : (
+                  <a
+                    href="#sample-report"
+                    className="pill-bordered"
+                    onClick={(e) => scrollToId(e, "sample-report")}
+                  >
+                    See Mom&apos;s example
+                  </a>
                 )}
               </div>
 
@@ -465,10 +483,10 @@ export function HomeView({
         </section>
 
         {/* BEAT 2 — THE REALITY */}
-        <section className="beat-reality" id="reality" aria-label="The reality of multiple clinics">
+        <section className="beat-reality" id="reality" aria-label="The reality of multiple doctors">
           <div className="beat-container reality-grid">
             <div className="reality-copy-col">
-              <p className="reality-copy">For</p>
+              <p className="reality-copy">When managing</p>
 
               <div
                 className="condition-drum"
@@ -505,20 +523,20 @@ export function HomeView({
                   );
                 })}
               </div>
-              <p className="drum-static">For Diabetes, High BP, Thyroid &amp; more</p>
+              <p className="drum-static">When managing Diabetes, High BP, Thyroid, Joint pain &amp; more, it&apos;s easy to end up with strips from 2 or 3 different doctors.</p>
 
-              <p className="reality-copy">&amp; more, each specialist prescribes in isolation.</p>
+              <p className="reality-copy">&amp; more, it&apos;s easy to end up with strips from 2 or 3 different doctors.</p>
             </div>
 
             <div className="reality-slips-col">
               <div
                 className={`slip-stack ${slipsVisible ? "is-revealed" : ""}`}
                 ref={slipStackRef}
-                aria-label="Three separate specialist prescription slips"
+                aria-label="Three separate doctor prescription slips"
               >
                 <div className="rx-slip is-left">
                   <div className="slip-meta">
-                    <span className="slip-clinic">Heart</span>
+                    <span className="slip-clinic">Heart Doctor</span>
                     <span className="slip-lines" aria-hidden="true">
                       <span className="slip-line" style={{ width: 92 }} />
                       <span className="slip-line" style={{ width: 60 }} />
@@ -534,7 +552,7 @@ export function HomeView({
 
                 <div className="rx-slip is-right">
                   <div className="slip-meta">
-                    <span className="slip-clinic">Diabetes</span>
+                    <span className="slip-clinic">Diabetes Doctor</span>
                     <span className="slip-lines" aria-hidden="true">
                       <span className="slip-line" style={{ width: 84 }} />
                       <span className="slip-line" style={{ width: 52 }} />
@@ -549,7 +567,7 @@ export function HomeView({
 
                 <div className="rx-slip is-left">
                   <div className="slip-meta">
-                    <span className="slip-clinic">Ortho</span>
+                    <span className="slip-clinic">Joint &amp; Ortho Doctor</span>
                     <span className="slip-lines" aria-hidden="true">
                       <span className="slip-line" style={{ width: 78 }} />
                       <span className="slip-line" style={{ width: 48 }} />
@@ -563,7 +581,7 @@ export function HomeView({
                 </div>
               </div>
 
-              <p className="slip-caption">Three clinics. Three separate parchis &mdash; and nobody sees the full list.</p>
+              <p className="slip-caption">Three doctors. Three separate parchis &mdash; and nobody adds them up.</p>
             </div>
           </div>
         </section>
@@ -572,7 +590,7 @@ export function HomeView({
         <section
           className={`beat-story ${isUnified ? "is-unified" : ""}`}
           id="storySection"
-          aria-label="From separate clinics to one picture"
+          aria-label="From separate doctors to one picture"
         >
           <div className="beat-container story-grid">
             <div className="story-header">
@@ -583,7 +601,7 @@ export function HomeView({
 
               <h2 className="story-title">
                 Your body works as one.<br />
-                <span className="story-title-muted">Separate clinics don&rsquo;t see it all.</span>
+                <span className="story-title-muted">Separate doctors don&rsquo;t see it all.</span>
               </h2>
             </div>
 
@@ -592,27 +610,39 @@ export function HomeView({
                 <div className="story-stage" ref={storyStageRef} aria-hidden="true">
                   <div className="story-halo" />
 
-                  <div className="clinic-zone zone-heart"><span className="clinic-zone-label">Heart</span></div>
-                  <div className="clinic-zone zone-diabetes"><span className="clinic-zone-label">Diabetes</span></div>
-                  <div className="clinic-zone zone-ortho"><span className="clinic-zone-label">Ortho</span></div>
+                  <div className="clinic-zone zone-heart"><span className="clinic-zone-label">Heart Doctor</span></div>
+                  <div className="clinic-zone zone-diabetes"><span className="clinic-zone-label">Diabetes Doctor</span></div>
+                  <div className="clinic-zone zone-ortho"><span className="clinic-zone-label">Joint &amp; Ortho</span></div>
 
                   <div className="unified-ring"><span className="unified-ring-label">1 body</span></div>
 
                   <svg className="story-arcs" viewBox="0 0 320 256">
-                    <path className="arc-amber" d="M 122 164 Q 152 138 178 172" />
-                    <path className="arc-slate" d="M 206 94 Q 184 118 210 144" />
+                    <path className="arc-amber" d="M 126 162 Q 160 194 194 162" />
+                    <path className="arc-slate" d="M 206 96 Q 186 118 208 140" />
+                    <path className="arc-leader leader-amber" d="M 160 178 L 160 226" />
+                    <path className="arc-leader leader-slate" d="M 206 26 L 206 88" />
                   </svg>
 
-                  <span className="stage-dot slate" style={{ "--sx": "140px", "--sy": "50px", "--ux": "120px", "--uy": "84px" }} />
-                  <span className="stage-dot slate-lt" style={{ "--sx": "160px", "--sy": "43px", "--ux": "164px", "--uy": "68px" }} />
-                  <span className="stage-dot rose" style={{ "--sx": "180px", "--sy": "50px", "--ux": "206px", "--uy": "94px" }} />
-                  <span className="stage-dot slate" style={{ "--sx": "61px", "--sy": "179px", "--ux": "106px", "--uy": "124px" }} />
-                  <span className="stage-dot amber" style={{ "--sx": "89px", "--sy": "179px", "--ux": "122px", "--uy": "164px" }} />
-                  <span className="stage-dot slate-lt" style={{ "--sx": "231px", "--sy": "179px", "--ux": "210px", "--uy": "144px" }} />
-                  <span className="stage-dot amber" style={{ "--sx": "259px", "--sy": "179px", "--ux": "178px", "--uy": "172px" }} />
+                  <span className="stage-dot slate" style={{ "--sx": "140px", "--sy": "50px", "--ux": "116px", "--uy": "96px" }} />
+                  <span className="stage-dot slate-lt" style={{ "--sx": "160px", "--sy": "43px", "--ux": "160px", "--uy": "90px" }} />
+                  <span className="stage-dot rose" style={{ "--sx": "180px", "--sy": "50px", "--ux": "206px", "--uy": "96px" }} />
+                  <span className="stage-dot slate" style={{ "--sx": "61px", "--sy": "179px", "--ux": "112px", "--uy": "128px" }} />
+                  <span className="stage-dot amber" style={{ "--sx": "89px", "--sy": "179px", "--ux": "126px", "--uy": "162px" }} />
+                  <span className="stage-dot slate-lt" style={{ "--sx": "231px", "--sy": "179px", "--ux": "208px", "--uy": "140px" }} />
+                  <span className="stage-dot amber" style={{ "--sx": "259px", "--sy": "179px", "--ux": "194px", "--uy": "162px" }} />
 
-                  <span className="arc-tag tag-amber">same salt</span>
-                  <span className="arc-tag tag-slate">ask doctor</span>
+                  <span className="dot-brand brand-dolo">Dolo-650</span>
+                  <span className="dot-brand brand-zerodol">Zerodol-P</span>
+                  <span className="dot-brand brand-ecosprin">Ecosprin 75</span>
+
+                  <span className="arc-tag tag-amber">
+                    <span className="cue-icon cue-amber" aria-hidden="true">!</span>
+                    <span>Both have Paracetamol</span>
+                  </span>
+                  <span className="arc-tag tag-slate">
+                    <span className="cue-icon cue-slate" aria-hidden="true">!</span>
+                    <span>Ask doctor together</span>
+                  </span>
                 </div>
               </div>
             </div>
@@ -626,7 +656,7 @@ export function HomeView({
                   aria-selected={!isUnified}
                   onClick={() => handleStoryMode("split")}
                 >
-                  3 clinics
+                  3 doctors
                 </button>
                 <button
                   type="button"
@@ -651,16 +681,15 @@ export function HomeView({
           <div className="beat-container product-grid">
             <div className="product-header">
               <h2 className="product-title">
-                One calm page<br />for your next OPD.
+                One calm page<br />for your next doctor visit.
               </h2>
 
               <p className="steps-row">
-                <span>No rummaging through plastic bags &mdash;</span>
-                <span><strong>1.</strong> Type medicines</span>
-                <span className="step-arrow" aria-hidden="true">&middot;</span>
-                <span><strong>2.</strong> Check salts</span>
-                <span className="step-arrow" aria-hidden="true">&middot;</span>
-                <span><strong>3.</strong> Show doctor</span>
+                <span><strong>1.</strong> Add your strips</span>
+                <span className="step-arrow" aria-hidden="true">&rarr;</span>
+                <span><strong>2.</strong> Spot hidden overlaps</span>
+                <span className="step-arrow" aria-hidden="true">&rarr;</span>
+                <span><strong>3.</strong> Show your doctor</span>
               </p>
             </div>
 
@@ -669,8 +698,8 @@ export function HomeView({
               <div className="sample-brand">
                 <LogoMark size={22} />
                 <div>
-                  <h3 className="sample-name">{APP_NAME} report</h3>
-                  <p className="sample-sub">{SAMPLES[0].patient.label}&apos;s sample &middot; 4 meds across 3 clinics</p>
+                  <h3 className="sample-name">Mom&apos;s {APP_NAME} report</h3>
+                  <p className="sample-sub">Conditions: High BP, Diabetes, Joint pain</p>
                 </div>
               </div>
 
@@ -698,24 +727,30 @@ export function HomeView({
 
             {sampleTab === "page" ? (
               <div role="tabpanel">
-                <div className="ledger-tags" aria-label="Sample medicines with salts">
-                  <span className="ledger-tag">Dolo 650 <span className="ledger-salt">&middot; Paracetamol</span></span>
-                  <span className="ledger-tag">Zerodol-P <span className="ledger-salt">&middot; Aceclofenac + Paracetamol</span></span>
-                  <span className="ledger-tag">Glycomet 500 <span className="ledger-salt">&middot; Metformin</span></span>
-                  <span className="ledger-tag">Ecosprin 75 <span className="ledger-salt">&middot; Aspirin</span></span>
-                </div>
+                <ol className="ledger-list" aria-label="Sample medicines with salts and timing">
+                  {SAMPLE_MEDS.map((m, idx) => (
+                    <li key={m.brand} className="ledger-item">
+                      <span className="ledger-num">{idx + 1}.</span>
+                      <span className="ledger-main">
+                        <strong>{m.brand}</strong>{" "}
+                        <span className="ledger-salt">&middot; {m.salt}</span>
+                      </span>
+                      <span className="ledger-time">&mdash; {m.timing}</span>
+                    </li>
+                  ))}
+                </ol>
 
                 <div className="sample-divider" />
 
                 <div className="flag-stack">
                   <div className="flag-box amber">
-                    <div className="flag-head">Possible overlap</div>
-                    <p className="flag-text">Dolo 650 + Zerodol-P both contain paracetamol.</p>
+                    <div className="flag-head">Possible overlap &middot; Paracetamol</div>
+                    <p className="flag-text">Dolo 650 and Zerodol-P both contain Paracetamol. Worth checking with your doctor.</p>
                   </div>
 
                   <div className="flag-box slate">
-                    <div className="flag-head">Worth discussing</div>
-                    <p className="flag-text">Ecosprin 75 + Zerodol-P can irritate the stomach together &mdash; worth checking with your doctor.</p>
+                    <div className="flag-head">Worth asking your doctor</div>
+                    <p className="flag-text">Ecosprin 75 and Zerodol-P can irritate the stomach together &mdash; worth asking your doctor.</p>
                   </div>
                 </div>
 
@@ -723,7 +758,7 @@ export function HomeView({
                   <div className="accordion-inner">
                     <div className="flag-box note">
                       <div className="flag-head">Timing note</div>
-                      <p className="flag-text">Take Glycomet 500 with meals.</p>
+                      <p className="flag-text">Take Glycomet-GP1 before breakfast and Zerodol-P after meals.</p>
                     </div>
                   </div>
                 </div>
@@ -744,7 +779,7 @@ export function HomeView({
                     className="pill-bordered"
                     onClick={() => onLoadSample(SAMPLES[0])}
                   >
-                    Try a live sample ({SAMPLES[0].patient.label})
+                    See Mom&apos;s example
                   </button>
                 </div>
 
@@ -754,26 +789,27 @@ export function HomeView({
               <div role="tabpanel">
                 <div className="wa-bubble">
                   <p>
-                    <strong>{APP_NAME} report</strong> (Sample)
+                    <strong>Mom&apos;s {APP_NAME} report</strong> (Sample)
                     <br />
-                    Conditions: Diabetes, High BP
+                    Conditions: High BP, Diabetes, Joint pain
                   </p>
                   <p>
-                    <strong>Medicines (4)</strong>
+                    <strong>Medicines (5)</strong>
                   </p>
                   <ul>
-                    <li>1. Dolo 650 (Paracetamol)</li>
-                    <li>2. Zerodol-P (Aceclofenac + Paracetamol)</li>
-                    <li>3. Glycomet 500 (Metformin)</li>
-                    <li>4. Ecosprin 75 (Aspirin)</li>
+                    <li>1. Dolo 650 (Paracetamol) &mdash; As needed</li>
+                    <li>2. Zerodol-P (Aceclofenac + Paracetamol) &mdash; After meals</li>
+                    <li>3. Telma-40 (Telmisartan) &mdash; Morning</li>
+                    <li>4. Glycomet-GP1 (Glimepiride + Metformin) &mdash; Before breakfast</li>
+                    <li>5. Ecosprin 75 (Aspirin) &mdash; After lunch</li>
                   </ul>
                   <p>
                     <strong>Worth checking with doctor</strong>
                   </p>
                   <ul>
-                    <li>&bull; <strong>Possible overlap:</strong> Dolo 650 + Zerodol-P both contain paracetamol.</li>
-                    <li>&bull; <strong>Worth discussing:</strong> Ecosprin 75 + Zerodol-P can irritate the stomach together &mdash; worth checking with your doctor.</li>
-                    <li>&bull; <strong>Timing note:</strong> Take Glycomet 500 with meals.</li>
+                    <li>&bull; <strong>Possible overlap &middot; Paracetamol:</strong> Dolo 650 and Zerodol-P both contain Paracetamol. Worth checking with your doctor.</li>
+                    <li>&bull; <strong>Worth asking your doctor:</strong> Ecosprin 75 and Zerodol-P can irritate the stomach together &mdash; worth asking your doctor.</li>
+                    <li>&bull; <strong>Timing note:</strong> Take Glycomet-GP1 before breakfast and Zerodol-P after meals.</li>
                   </ul>
                   <p className="wa-muted">Illustrative sample &middot; Not medical advice.</p>
                 </div>
@@ -801,7 +837,7 @@ export function HomeView({
           aria-label="Evidence, privacy, and get started"
         >
           <div className="close-inner">
-          <p className="close-eyebrow">Patient pre-visit brief &middot; Built by a doctor</p>
+          <p className="close-eyebrow">For patients &amp; families &middot; Built by a doctor</p>
           <h2 className="close-title">
             {APP_NAME} shows.<br />Your doctor decides.
           </h2>
@@ -813,7 +849,7 @@ export function HomeView({
             </div>
             <div>
               <div className="stat-value">1 in 5+</div>
-              <p className="stat-label">Hospital scripts with possible clashes</p>
+              <p className="stat-label">Doctor scripts with possible clashes</p>
             </div>
           </div>
 
@@ -845,7 +881,7 @@ export function HomeView({
                 <rect x="4.5" y="11" width="15" height="9.5" rx="2.5" />
                 <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
               </svg>
-              <span>Names stay on phone</span>
+              <span>Stays on phone</span>
             </div>
             <div className="privacy-item">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -872,7 +908,7 @@ export function HomeView({
             ref={footerCtaRef}
             onClick={onStartNewCheck}
           >
-            Start your {APP_NAME} report
+            Check your medicines
           </button>
           </div>
         </section>
@@ -884,19 +920,26 @@ export function HomeView({
             Information tool only. Never start, stop, or change a medicine without your doctor.
           </p>
           <p className="footer-credit">
-            {APP_NAME}, product of{" "}
-            <a
-              href="https://www.instagram.com/thelongcoat_india/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-link"
+            {APP_NAME}, by{" "}
+            <button
+              type="button"
+              className="footer-link footer-contact-btn"
+              aria-expanded={contactOpen}
+              onClick={() => setContactOpen((v) => !v)}
             >
-              the long coat company
-            </a>
+              Dr. Shubham Kumar
+            </button>
           </p>
-          <p className="footer-credit" style={{ marginTop: 3 }}>
-            by Dr. Shubham Kumar (MBBS)
-          </p>
+          {contactOpen && (
+            <p className="footer-credit" style={{ marginTop: 4 }}>
+              <a
+                href="mailto:shubhamkumarmaurya88@gmail.com"
+                className="footer-link"
+              >
+                shubhamkumarmaurya88@gmail.com
+              </a>
+            </p>
+          )}
         </div>
       </footer>
     </div>

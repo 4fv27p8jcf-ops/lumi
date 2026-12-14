@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { MEDICAL_DISCLAIMER } from "../config/brand.js";
 import {
+  CONDITIONS,
   SEV_HINT,
   SEV_LABEL,
   buildSummaryText,
   cap,
   formatMatchedSalts,
   joinNames,
+  searchConditions,
   timelineEvents,
 } from "../lib/rules.js";
 
@@ -26,6 +28,14 @@ export function ReportView({
   const [copyMsg, setCopyMsg] = useState("");
   const [saveMsg, setSaveMsg] = useState("");
   const [fallbackText, setFallbackText] = useState("");
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftAge, setDraftAge] = useState("");
+  const [draftSex, setDraftSex] = useState("");
+  const [draftPregnant, setDraftPregnant] = useState(false);
+  const [draftConds, setDraftConds] = useState({});
+  const [draftCustomConds, setDraftCustomConds] = useState([]);
+  const [condQuery, setCondQuery] = useState("");
 
   const usable = meds.filter((m) => m.matched);
   const unchecked = meds.filter((m) => (m.query || "").trim() && !m.matched);
@@ -55,8 +65,47 @@ export function ReportView({
     setCopyMsg("Select and copy the text below.");
   }
 
-  function handleSave() {
-    onSaveCurrentProfile();
+  function handleOpenSaveSheet() {
+    setDraftName(patient.label || "");
+    setDraftAge(patient.age ? String(patient.age) : "");
+    setDraftSex(patient.sex || "");
+    setDraftPregnant(!!patient.pregnant);
+    setDraftConds({ ...(patient.conds || {}) });
+    setDraftCustomConds([...(patient.customConds || [])]);
+    setCondQuery("");
+    setSaveOpen(true);
+  }
+
+  const draftAgeStr = String(draftAge || "").trim();
+  const draftAgeNum = Number(draftAgeStr);
+  const draftAgeInvalid =
+    draftAgeStr !== "" && (Number.isNaN(draftAgeNum) || draftAgeNum < 0 || draftAgeNum > 120);
+
+  function toggleDraftCond(key) {
+    setDraftConds((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
+  function addDraftCustomCond(label) {
+    const clean = label.trim();
+    if (!clean) return;
+    setDraftCustomConds((prev) =>
+      prev.some((x) => x.toLowerCase() === clean.toLowerCase()) ? prev : [...prev, clean]
+    );
+    setCondQuery("");
+  }
+
+  function handleConfirmSave(e) {
+    if (e) e.preventDefault();
+    if (draftAgeInvalid) return;
+    onSaveCurrentProfile({
+      label: draftName.trim(),
+      age: draftAgeStr,
+      sex: draftSex,
+      pregnant: draftSex === "F" ? draftPregnant : false,
+      conds: draftConds,
+      customConds: draftCustomConds,
+    });
+    setSaveOpen(false);
     setSaveMsg("Saved to this phone.");
     setTimeout(() => setSaveMsg(""), 2500);
   }
@@ -65,7 +114,8 @@ export function ReportView({
   const flagCount = results ? results.flags.length : 0;
 
   return (
-    <div className="screen-body" style={{ paddingBottom: 28 }}>
+    <>
+      <div className="screen-body" style={{ paddingBottom: 28 }}>
       <div>
         <h1 className="screen-title">
           {meds.length === 0
@@ -265,7 +315,7 @@ export function ReportView({
               <button type="button" className="btn-soft" onClick={() => window.print()}>
                 Print / PDF
               </button>
-              <button type="button" className="btn-soft" onClick={handleSave}>
+              <button type="button" className="btn-soft" onClick={handleOpenSaveSheet}>
                 Save profile
               </button>
             </div>
@@ -292,6 +342,180 @@ export function ReportView({
           <p className="dis">{MEDICAL_DISCLAIMER}</p>
         </>
       ) : null}
-    </div>
+      </div>
+
+      {saveOpen && (
+        <div
+          className="sheet-backdrop no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="saveProfileTitle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSaveOpen(false);
+          }}
+        >
+          <form className="sheet" onSubmit={handleConfirmSave}>
+            <div className="sheet-handle" />
+            <div>
+              <div id="saveProfileTitle" className="sheet-med-title">
+                Save profile
+              </div>
+              <div className="sm" style={{ marginTop: 2 }}>
+                Saved on this phone only. Adding age &amp; health conditions updates your report checks too.
+              </div>
+            </div>
+
+            <div className="chat-block">
+              <label className="sm" htmlFor="saveProfileName" style={{ fontWeight: 700, color: "var(--ink)" }}>
+                Name
+              </label>
+              <input
+                id="saveProfileName"
+                className="input-pill"
+                type="text"
+                autoFocus
+                placeholder="e.g. Mom, Papa, or your name"
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+              />
+            </div>
+
+            <div className="chat-block">
+              <label className="sm" htmlFor="saveProfileAge" style={{ fontWeight: 700, color: "var(--ink)" }}>
+                Age &amp; sex (optional)
+              </label>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <input
+                  id="saveProfileAge"
+                  className="input-pill"
+                  type="number"
+                  min={0}
+                  max={120}
+                  inputMode="numeric"
+                  placeholder="Age (e.g. 64)"
+                  value={draftAge}
+                  onChange={(e) => setDraftAge(e.target.value)}
+                />
+                <div className="chip-row">
+                  {[
+                    { key: "F", label: "Female" },
+                    { key: "M", label: "Male" },
+                    { key: "O", label: "Other" },
+                  ].map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      className={`chip ${draftSex === s.key ? "on" : ""}`}
+                      style={{ minHeight: 34, padding: "4px 12px", fontSize: 12.5 }}
+                      onClick={() => {
+                        const next = draftSex === s.key ? "" : s.key;
+                        setDraftSex(next);
+                        if (next !== "F") setDraftPregnant(false);
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {draftAgeInvalid && (
+                <div className="sm" style={{ color: "var(--mod)" }}>
+                  Enter an age between 0 and 120.
+                </div>
+              )}
+              {draftSex === "F" && (
+                <div className="chip-row" style={{ alignItems: "center", marginTop: 2 }}>
+                  <span className="sm" style={{ fontWeight: 600 }}>Pregnant or breastfeeding?</span>
+                  <button
+                    type="button"
+                    className={`chip ${draftPregnant ? "on" : ""}`}
+                    style={{ minHeight: 32, padding: "3px 10px", fontSize: 12 }}
+                    onClick={() => setDraftPregnant((v) => !v)}
+                  >
+                    {draftPregnant ? "✓ Yes" : "No"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="chat-block">
+              <label className="sm" htmlFor="saveProfileCond" style={{ fontWeight: 700, color: "var(--ink)" }}>
+                Health conditions (optional)
+              </label>
+              <input
+                id="saveProfileCond"
+                className="input-pill"
+                type="text"
+                placeholder="Search condition (e.g. Diabetes, BP)"
+                value={condQuery}
+                onChange={(e) => setCondQuery(e.target.value)}
+              />
+              <div className="chip-row">
+                {searchConditions(condQuery, 6).map((c) => {
+                  const active = !!draftConds[c.key];
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      className={`chip ${active ? "on" : ""}`}
+                      style={{ minHeight: 34, padding: "4px 11px", fontSize: 12.5 }}
+                      onClick={() => toggleDraftCond(c.key)}
+                    >
+                      {active ? `✓ ${c.label}` : c.label}
+                    </button>
+                  );
+                })}
+                {draftCustomConds.map((label) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="chip on"
+                    style={{ minHeight: 34, padding: "4px 11px", fontSize: 12.5 }}
+                    onClick={() =>
+                      setDraftCustomConds((prev) => prev.filter((x) => x !== label))
+                    }
+                  >
+                    ✓ {label} &times;
+                  </button>
+                ))}
+                {condQuery.trim() &&
+                  !CONDITIONS.some(
+                    (c) => c.label.toLowerCase() === condQuery.trim().toLowerCase()
+                  ) &&
+                  !draftCustomConds.some(
+                    (x) => x.toLowerCase() === condQuery.trim().toLowerCase()
+                  ) && (
+                    <button
+                      type="button"
+                      className="chip"
+                      style={{ minHeight: 34, padding: "4px 11px", fontSize: 12.5 }}
+                      onClick={() => addDraftCustomCond(condQuery)}
+                    >
+                      + Add &ldquo;{condQuery.trim()}&rdquo;
+                    </button>
+                  )}
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <button
+                type="button"
+                className="btn-soft"
+                onClick={() => setSaveOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={draftAgeInvalid}
+              >
+                Save profile
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
   );
 }

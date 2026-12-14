@@ -1023,19 +1023,159 @@ export function buildSummaryText({ patient, meds, diet, symptomsOn, symptoms, re
   return lines.join("\n");
 }
 
+export const QUICK_MED_PRESETS = [
+  {
+    key: "dolo-650",
+    name: "Dolo 650",
+    backendQuery: "Dolo 650 Tablet",
+    salts: ["paracetamol"],
+    freq: "sos",
+    slots: [],
+    reason: "Fever / pain",
+    timingLabel: "As needed",
+  },
+  {
+    key: "zerodol-p",
+    name: "Zerodol-P",
+    backendQuery: "Zerodol-P Tablet",
+    salts: ["aceclofenac", "paracetamol"],
+    freq: "bd",
+    slots: ["with_bf", "dinner"],
+    reason: "Joint pain",
+    timingLabel: "After meals",
+  },
+  {
+    key: "telma-40",
+    name: "Telma-40",
+    backendQuery: "Telma 40 Tablet",
+    salts: ["telmisartan"],
+    freq: "od",
+    slots: ["waking"],
+    reason: "High BP",
+    timingLabel: "Morning",
+  },
+  {
+    key: "glycomet-gp1",
+    name: "Glycomet-GP1",
+    backendQuery: "Glycomet-GP 1 Tablet PR",
+    salts: ["glimepiride", "metformin"],
+    freq: "od",
+    slots: ["with_bf"],
+    reason: "Diabetes",
+    timingLabel: "Before breakfast",
+  },
+  {
+    key: "ecosprin-75",
+    name: "Ecosprin 75",
+    backendQuery: "Ecosprin 75 Tablet",
+    salts: ["aspirin"],
+    freq: "od",
+    slots: ["lunch"],
+    reason: "Heart protection",
+    timingLabel: "After lunch",
+  },
+];
+
+export const STARTER_MED_CHIPS = QUICK_MED_PRESETS.slice(0, 4);
+
+export function presetToMatched(preset) {
+  return {
+    id: null,
+    name: preset.name,
+    salts: preset.salts,
+    route: "oral",
+    strengths: [],
+    food_tags: [],
+    lifestyle_tags: [],
+    _presetKey: preset.key,
+  };
+}
+
+export function findQuickPreset(query) {
+  const clean = String(query || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (clean.length < 2) return [];
+  return QUICK_MED_PRESETS.filter((p) => {
+    const keyClean = p.key.replace(/[^a-z0-9]/g, "");
+    const nameClean = p.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return keyClean.includes(clean) || nameClean.includes(clean);
+  });
+}
+
+export function detectQuickFlags(meds) {
+  const localMeds = meds
+    .filter((m) => m.matched)
+    .map((m) => ({
+      id: m.id,
+      name: medDisplay(m),
+      display: medDisplay(m),
+      salts: medSalts(m),
+      freq: m.freq || "",
+      slots: m.slots || [],
+      since: m.since || "",
+      sinceDate: m.sinceDate || "",
+    }));
+
+  if (localMeds.length < 2) return [];
+
+  const res = runLocalRules(localMeds, {}, [], false, { age: "", conds: {}, pregnant: false }, new Date().toISOString().slice(0, 10));
+  const out = [];
+  const seenKeys = new Set();
+
+  res.flags.forEach((f) => {
+    if (f.kind === "Duplicate" && f._salt) {
+      const k = `dup:${f._salt}`;
+      if (seenKeys.has(k)) return;
+      seenKeys.add(k);
+      const saltName = cap(f._salt);
+      out.push({
+        key: k,
+        tone: "amber",
+        title: `Possible overlap · ${saltName}`,
+        body: `${joinNames(f.involves)} both contain ${saltName}. Worth checking with your doctor.`,
+      });
+    } else if (f.kind === "Duplicate" && f._classBrands) {
+      const k = `cls:${f._classBrands}`;
+      if (seenKeys.has(k)) return;
+      seenKeys.add(k);
+      out.push({
+        key: k,
+        tone: "amber",
+        title: f.title,
+        body: `${f.what} Worth checking with your doctor.`,
+      });
+    } else if (f.kind === "Interaction") {
+      const k = `int:${f._pairKey || f.title}`;
+      if (seenKeys.has(k)) return;
+      seenKeys.add(k);
+      out.push({
+        key: k,
+        tone: "slate",
+        title: "Worth asking your doctor",
+        body: `${joinNames(f.involves)}: ${f.what}`,
+      });
+    }
+  });
+
+  return out;
+}
+
 export const SAMPLES = [
   {
     id: "mom",
-    label: "Mom — Diabetes & BP (3 medicines)",
-    patient: { label: "Mom", age: "67", sex: "F", pregnant: false, conds: { dm: true, htn: true, thyroid: true }, customConds: [] },
+    label: "Mom — High BP, Diabetes & Joint pain (5 medicines)",
+    patient: { label: "Mom", age: "67", sex: "F", pregnant: false, conds: { htn: true, dm: true, arthritis: true }, customConds: [] },
     diet: { skipping_meals: true },
     symptomsOn: false,
     symptoms: [],
-    meds: [
-      { query: "Glycomet-GP 2 Tablet PR", reason: "Diabetes", freq: "bd", slots: ["with_bf", "dinner"], since: "6_12m" },
-      { query: "Telma-AM Tablet", reason: "BP", freq: "od", slots: ["waking"], since: "1_3y" },
-      { query: "Ecosprin 75 Tablet", reason: "Heart protection", freq: "od", slots: ["lunch"], since: "1_3y" },
-    ],
+    meds: QUICK_MED_PRESETS.map((p) => ({
+      query: p.name,
+      backendQuery: p.backendQuery,
+      preset: p,
+      reason: p.reason,
+      freq: p.freq,
+      slots: p.slots,
+      since: "6_12m",
+    })),
   },
   {
     id: "timing",
