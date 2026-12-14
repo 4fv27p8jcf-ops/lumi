@@ -2,7 +2,8 @@
  * Central brand & endpoint configuration.
  */
 export const APP_NAME = "lumi";
-export const APP_TAGLINE = "Shedding light on your medicine list — ready for your doctor.";
+export const APP_TAGLINE =
+  "Add medicines from all your clinics — I'll spot salt overlaps and build a 1-page summary for your doctor.";
 export const INTERNAL_CODENAME = "The Generalist";
 export const API_BASE = "https://generalist.onrender.com";
 

@@ -421,10 +421,10 @@ export function HomeView({
 
             <div className="hero-copy">
               <h1 className="hero-title">
-                So many prescriptions.<br />No cross-check.
+                Separate clinics.<br />Overlapping medicines.
               </h1>
               <p className="hero-sub">
-                Every medicine in one calm report your doctor can scan in a minute.
+                Patients enter medicines from every parchi. {APP_NAME} spots hidden duplicate salts &amp; clashes in one calm page for your next OPD.
               </p>
 
               <div className={`hero-cta-wrap ${desktopFloating ? "is-dual" : ""}`}>
@@ -468,7 +468,7 @@ export function HomeView({
         <section className="beat-reality" id="reality" aria-label="The reality of multiple clinics">
           <div className="beat-container reality-grid">
             <div className="reality-copy-col">
-              <p className="reality-copy">Across</p>
+              <p className="reality-copy">For</p>
 
               <div
                 className="condition-drum"
@@ -505,9 +505,9 @@ export function HomeView({
                   );
                 })}
               </div>
-              <p className="drum-static">Across Diabetes, High BP, Thyroid &amp; more</p>
+              <p className="drum-static">For Diabetes, High BP, Thyroid &amp; more</p>
 
-              <p className="reality-copy">&amp; more, most families juggle multiple OPDs.</p>
+              <p className="reality-copy">&amp; more, each specialist prescribes in isolation.</p>
             </div>
 
             <div className="reality-slips-col">
@@ -563,7 +563,7 @@ export function HomeView({
                 </div>
               </div>
 
-              <p className="slip-caption">Three clinics. Three separate slips.</p>
+              <p className="slip-caption">Three clinics. Three separate parchis &mdash; and nobody sees the full list.</p>
             </div>
           </div>
         </section>
@@ -640,7 +640,7 @@ export function HomeView({
               </div>
 
               <p className="story-caption">
-                Every prescription makes sense alone. Seeing them together catches the gaps.
+                Each parchi makes sense alone. Seeing every salt together catches hidden overlaps &amp; clashes.
               </p>
             </div>
           </div>
@@ -651,14 +651,15 @@ export function HomeView({
           <div className="beat-container product-grid">
             <div className="product-header">
               <h2 className="product-title">
-                All your parchis.<br />In one calm report.
+                One calm page<br />for your next OPD.
               </h2>
 
               <p className="steps-row">
-                <span><strong>1.</strong> Add</span>
-                <span className="step-arrow" aria-hidden="true">&rarr;</span>
-                <span><strong>2.</strong> Review</span>
-                <span className="step-arrow" aria-hidden="true">&rarr;</span>
+                <span>No rummaging through plastic bags &mdash;</span>
+                <span><strong>1.</strong> Type medicines</span>
+                <span className="step-arrow" aria-hidden="true">&middot;</span>
+                <span><strong>2.</strong> Check salts</span>
+                <span className="step-arrow" aria-hidden="true">&middot;</span>
                 <span><strong>3.</strong> Show doctor</span>
               </p>
             </div>
@@ -669,7 +670,7 @@ export function HomeView({
                 <LogoMark size={22} />
                 <div>
                   <h3 className="sample-name">{APP_NAME} report</h3>
-                  <p className="sample-sub">{SAMPLES[0].patient.label}&apos;s sample &middot; 4 meds</p>
+                  <p className="sample-sub">{SAMPLES[0].patient.label}&apos;s sample &middot; 4 meds across 3 clinics</p>
                 </div>
               </div>
 
@@ -800,7 +801,7 @@ export function HomeView({
           aria-label="Evidence, privacy, and get started"
         >
           <div className="close-inner">
-          <p className="close-eyebrow">Built by a doctor &middot; Made for India</p>
+          <p className="close-eyebrow">Patient pre-visit brief &middot; Built by a doctor</p>
           <h2 className="close-title">
             {APP_NAME} shows.<br />Your doctor decides.
           </h2>
