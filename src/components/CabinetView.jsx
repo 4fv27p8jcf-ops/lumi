@@ -3,6 +3,7 @@ import { searchDrugs } from "../lib/api.js";
 import { FREQ_BY_KEY, SLOT_BY_KEY, formatMatchedSalts, searchConditions } from "../lib/rules.js";
 import { DayBar } from "./DayBar.jsx";
 import { ChatBubbleIcon, PillIcon, ScanIcon, SearchIcon } from "./Icons.jsx";
+import { ScanSheet } from "./ScanSheet.jsx";
 
 const DOSE_PILLS = [
   { key: "od", label: "OD" },
@@ -19,6 +20,7 @@ export function CabinetView({
   meds,
   onAddMatchedMed,
   onAddUnlistedMed,
+  onAddScannedItems,
   onUpdateMed,
   onRemoveMed,
   onAddSymptomText,
@@ -28,6 +30,7 @@ export function CabinetView({
   const [editingMedId, setEditingMedId] = useState(null);
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeTopic, setChangeTopic] = useState(null); // "add" | "stop" | "dose" | "symptom" | "cond"
+  const [scanOpen, setScanOpen] = useState(false);
 
   const [medQuery, setMedQuery] = useState("");
   const [medResults, setMedResults] = useState([]);
@@ -285,9 +288,16 @@ export function CabinetView({
                     onChange={(e) => setMedQuery(e.target.value)}
                     autoComplete="off"
                   />
-                  <span className="sm" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <ScanIcon size={14} /> Soon
-                  </span>
+                  <button
+                    type="button"
+                    className="scan-pill-btn"
+                    onClick={() => {
+                      setChangeOpen(false);
+                      setScanOpen(true);
+                    }}
+                  >
+                    <ScanIcon size={14} /> Scan
+                  </button>
                 </div>
                 {searching && <div className="sm">Searching...</div>}
                 {medResults.length > 0 && (
@@ -436,6 +446,14 @@ export function CabinetView({
           </div>
         </div>
       )}
+
+      <ScanSheet
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onAddScannedItems={(picked) => {
+          if (onAddScannedItems) onAddScannedItems(picked);
+        }}
+      />
     </>
   );
 }

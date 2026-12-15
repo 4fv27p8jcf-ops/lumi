@@ -317,7 +317,7 @@ export function App() {
     return id;
   }
 
-  function handleAddMatchedMed(matched) {
+  function handleAddMatchedMed(matched, extra = {}) {
     const id = nextId();
     setMeds((prev) => [
       ...prev,
@@ -325,18 +325,18 @@ export function App() {
         id,
         query: matched.name,
         matched,
-        freq: "",
-        slots: [],
+        freq: extra.freq || "",
+        slots: extra.slots || [],
         since: "",
         sinceDate: "",
-        reason: "",
+        reason: extra.reason || "",
         manualMg: "",
       },
     ]);
     return id;
   }
 
-  function handleAddUnlistedMed(rawName) {
+  function handleAddUnlistedMed(rawName, extra = {}) {
     const clean = String(rawName || "").trim().slice(0, 80);
     if (!clean) return null;
     const id = nextId();
@@ -346,15 +346,32 @@ export function App() {
         id,
         query: clean,
         matched: null,
-        freq: "",
-        slots: [],
+        freq: extra.freq || "",
+        slots: extra.slots || [],
         since: "",
         sinceDate: "",
-        reason: "",
+        reason: extra.reason || "",
         manualMg: "",
       },
     ]);
     return id;
+  }
+
+  function handleAddScannedItems(scannedItems) {
+    (scannedItems || []).forEach((item) => {
+      if (item.matched) {
+        const id = handleAddMatchedMed(item.matched, { freq: item.freqHint || "" });
+        if (item.matched._presetKey && item.matched.id == null) {
+          resolvePresetInBackground(id, {
+            key: item.matched._presetKey,
+            name: item.matched.name,
+            backendQuery: item.matched._backendQuery || item.matched.name,
+          });
+        }
+      } else if (item.query) {
+        handleAddUnlistedMed(item.query, { freq: item.freqHint || "" });
+      }
+    });
   }
 
   function handleUpdateMed(id, patch) {
@@ -575,6 +592,7 @@ export function App() {
       onAddPresetMed={handleAddPresetMed}
       onAddMatchedMed={handleAddMatchedMed}
       onAddUnlistedMed={handleAddUnlistedMed}
+      onAddScannedItems={handleAddScannedItems}
       onRemoveMed={handleRemoveMed}
       onClearMeds={handleClearQuickMeds}
       onLoadMomExample={handleLoadMomIntoTool}
@@ -640,6 +658,7 @@ export function App() {
           meds={meds}
           onAddMatchedMed={handleAddMatchedMed}
           onAddUnlistedMed={handleAddUnlistedMed}
+          onAddScannedItems={handleAddScannedItems}
           onUpdateMed={handleUpdateMed}
           onRemoveMed={handleRemoveMed}
           onAddSymptomText={handleAddSymptomText}

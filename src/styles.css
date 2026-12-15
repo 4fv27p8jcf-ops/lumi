@@ -3554,3 +3554,120 @@ h1, h2, h3 {
   height: 44px;
   font-size: 14px;
 }
+
+/* Scan Strip / Photo Review Sheet */
+.scan-tips-box {
+  border-radius: 10px;
+  background-color: var(--cream);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.scan-tips-box ul {
+  margin: 5px 0 0;
+  padding-left: 16px;
+}
+
+.scan-preview-img {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--cream);
+}
+
+.scan-preview-img.is-compact {
+  max-height: 86px;
+}
+
+.scan-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.scan-review-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.scan-review-row.is-selected {
+  background-color: var(--cream);
+  border-color: #CFCBC0;
+}
+
+.scan-check-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.scan-checkbox {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid #B8B3A6;
+  background-color: var(--bg);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.scan-checkbox.on {
+  background-color: var(--coral);
+  border-color: var(--coral);
+}
+
+.scan-item-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.scan-item-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.scan-raw-pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background-color: var(--cream);
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  white-space: pre-wrap;
+  max-height: 90px;
+  overflow-y: auto;
+}

@@ -9,8 +9,9 @@ import {
   formatMatchedSalts,
   presetToMatched,
 } from "../lib/rules.js";
-import { SearchIcon } from "./Icons.jsx";
+import { ScanIcon, SearchIcon } from "./Icons.jsx";
 import { LogoMark } from "./LogoMark.jsx";
+import { ScanSheet } from "./ScanSheet.jsx";
 
 function formatSaltSubline(med) {
   if (!med.matched) return "";
@@ -26,6 +27,7 @@ export function QuickCheckCard({
   onAddPresetMed,
   onAddMatchedMed,
   onAddUnlistedMed,
+  onAddScannedItems,
   onRemoveMed,
   onClearMeds,
   onLoadMomExample,
@@ -41,6 +43,7 @@ export function QuickCheckCard({
   const [searching, setSearching] = useState(false);
   const [waking, setWaking] = useState(false);
   const [searchErr, setSearchErr] = useState("");
+  const [scanOpen, setScanOpen] = useState(false);
 
   const inputRef = useRef(null);
   const seqRef = useRef(0);
@@ -173,6 +176,7 @@ export function QuickCheckCard({
   }
 
   return (
+    <>
     <div className="quick-card" id="interactiveToolCard">
       <header className="quick-hd">
         <div className="quick-hd-left">
@@ -240,13 +244,13 @@ export function QuickCheckCard({
               ref={inputRef}
               id="medSearchInput"
               type="text"
-              placeholder="Type a medicine, e.g. Dolo 650"
+              placeholder="Search medicine name"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               autoComplete="off"
               aria-label="Type a medicine name"
             />
-            {query && (
+            {query ? (
               <button
                 type="button"
                 className="quick-clear-input"
@@ -259,6 +263,16 @@ export function QuickCheckCard({
                 }}
               >
                 &times;
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="scan-pill-btn"
+                onClick={() => setScanOpen(true)}
+                aria-label="Scan medicine strip or prescription photo"
+              >
+                <ScanIcon size={14} />
+                <span>Scan</span>
               </button>
             )}
           </div>
@@ -392,5 +406,14 @@ export function QuickCheckCard({
         </button>
       </footer>
     </div>
+
+    <ScanSheet
+      open={scanOpen}
+      onClose={() => setScanOpen(false)}
+      onAddScannedItems={(picked) => {
+        if (onAddScannedItems) onAddScannedItems(picked);
+      }}
+    />
+    </>
   );
 }
